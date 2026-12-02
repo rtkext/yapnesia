@@ -15,7 +15,7 @@ date_format = "02-01-06 15:04"
 
 ## Display and editing
 
-- The `DATE` column uses the session's last known activity time (`ModifiedAt`, falling back to `StartedAt`), not the time of the last catalog poll. `relative` ignores the layout and displays elapsed time such as `5m ago`, `2h ago`, or `3d ago`. An unknown time is `—`; a future time is treated as current. Refresh elapsed labels on a UI timer without rereading session files.
+- The `DATE` column uses the session's last known activity time (`ModifiedAt`, falling back to `StartedAt`), not the time of the last catalog poll. `relative` ignores the layout and displays elapsed time such as `5m ago`, `2h ago`, or `3d ago`; it treats a future time as current. An unknown time is `—` in either mode. Refresh elapsed labels on a UI timer without rereading session files.
 - Fit the date column to the rendered value within the available pane width, truncating if necessary. Do not change sort order, selection, or the timestamps inside the preview.
 - In `:config`, use Tab or Shift+Tab to switch between the existing column array, the mode, and the layout. Enter validates and saves the whole draft and applies it immediately; Esc cancels it. An invalid draft stays open and does not change the file or active settings.
 

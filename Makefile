@@ -16,6 +16,9 @@ run: ## Run the application locally
 	@echo "Starting ass..."
 	@go run ./cmd/ass run
 
+daemon: ## Run daemon mode
+	@echo "Starting daemon"
+	@go run ./cmd/ass daemon
 test: ## Run tests
 	@echo "Running tests..."
 	@go test -v ./...

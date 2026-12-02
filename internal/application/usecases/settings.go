@@ -1,0 +1,85 @@
+package usecases
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"slices"
+	"strings"
+	"unicode"
+
+	"ass/internal/application/ports"
+	"ass/internal/domain/entity"
+)
+
+type SettingsUseCase struct{ repository ports.SettingsRepository }
+
+func NewSettingsUseCase(repository ports.SettingsRepository) SettingsUseCase {
+	return SettingsUseCase{repository: repository}
+}
+
+func DefaultColumns() []string {
+	return []string{"agent", "session", "date", "project", "msgs", "size"}
+}
+
+func DefaultTableSettings() entity.TableSettings {
+	return entity.TableSettings{Columns: DefaultColumns(), DateMode: entity.DateTimestamp, DateFormat: "02-01-06 15:04"}
+}
+
+// Load supplies usable defaults even when it reports a configuration error.
+func (u SettingsUseCase) Load(ctx context.Context) (entity.TableSettings, error) {
+	defaults := DefaultTableSettings()
+	table, err := u.repository.Load(ctx, defaults)
+	if errors.Is(err, fs.ErrNotExist) {
+		return defaults, nil
+	}
+	if err == nil {
+		err = validateTable(table)
+	}
+	if err != nil {
+		return defaults, err
+	}
+	return table, nil
+}
+
+func (u SettingsUseCase) Save(ctx context.Context, table entity.TableSettings) error {
+	if err := validateTable(table); err != nil {
+		return err
+	}
+	if _, err := u.Load(ctx); err != nil {
+		return fmt.Errorf("existing config: %w", err)
+	}
+	return u.repository.Save(ctx, table)
+}
+
+func validateTable(table entity.TableSettings) error {
+	if err := validateColumns(table.Columns); err != nil {
+		return err
+	}
+	if table.DateMode != entity.DateTimestamp && table.DateMode != entity.DateRelative {
+		return fmt.Errorf("date_mode must be timestamp or relative, got %q", table.DateMode)
+	}
+	if strings.TrimSpace(table.DateFormat) == "" || strings.ContainsFunc(table.DateFormat, func(r rune) bool {
+		return unicode.IsControl(r) || r == '\u2028' || r == '\u2029'
+	}) {
+		return errors.New("date_format must be a nonempty single-line Go layout")
+	}
+	return nil
+}
+
+func validateColumns(columns []string) error {
+	if len(columns) == 0 {
+		return errors.New("select at least one column")
+	}
+	allowed := DefaultColumns()
+	for i, column := range columns {
+		if !slices.Contains(allowed, column) {
+			return fmt.Errorf("unknown column %q", column)
+		}
+		if slices.Contains(columns[:i], column) {
+			return fmt.Errorf("duplicate column %q", column)
+		}
+	}
+	return nil
+}

@@ -18,6 +18,7 @@ func main() {
 		Usage:   config.AppUsage(),
 		Commands: []*cli.Command{
 			startup.RunCommand(),
+			startup.DaemonCommand(),
 			envgen.EnvDocsCommand(config.GetDescription),
 			envgen.EnvDocsMarkdownCommand(config.GenerateEnvMarkdown, config.WriteEnvMarkdown),
 			envgen.GenerateEnvCommand(config.GenerateEnvExample),
