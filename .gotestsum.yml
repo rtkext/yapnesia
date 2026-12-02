@@ -1,0 +1,8 @@
+# gotestsum configuration
+# See: https://github.com/gotestools/gotestsum
+
+# Default format when running gotestsum without --format flag
+format: testname
+
+# Show package name for each test
+packages: ./internal/test/integration/...

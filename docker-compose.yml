@@ -1,0 +1,21 @@
+x-backend:
+  &common
+  restart: unless-stopped
+  tty: true
+  env_file:
+    - .env
+
+secrets:
+  netrc:
+    file: ~/.netrc
+
+services:
+  app:
+    <<: *common
+    build:
+      context: ./
+      dockerfile: build/Dockerfile
+      secrets:
+        - netrc
+    image: ass
+
