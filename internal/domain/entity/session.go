@@ -4,7 +4,13 @@ import "time"
 
 type SessionSource string
 
-const SessionSourceCodex SessionSource = "codex"
+const (
+	SessionSourceCodex          SessionSource = "codex"
+	SessionSourceKimi           SessionSource = "kimi"
+	SessionSourceOpenCode       SessionSource = "opencode"
+	SessionSourceAntigravity    SessionSource = "antigravity"
+	SessionSourceAntigravityCLI SessionSource = "antigravity-cli"
+)
 
 type SessionRef struct {
 	Source SessionSource

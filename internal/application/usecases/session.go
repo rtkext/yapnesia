@@ -77,6 +77,23 @@ func (i sessionInspector) Execute(ctx context.Context, ref entity.SessionRef) (e
 	return repo.Get(ctx, ref.ID)
 }
 
+func (i sessionInspector) ExecuteLocated(ctx context.Context, ref entity.SessionRef, locator string) (entity.SessionInspection, error) {
+	repo, err := i.repos.get(ref.Source)
+	if err != nil {
+		return entity.SessionInspection{}, err
+	}
+	if located, ok := repo.(ports.LocatedSessionRepository); ok && locator != "" {
+		inspection, err := located.GetLocated(ctx, ref.ID, locator)
+		if err == nil {
+			return inspection, nil
+		}
+		if ctx.Err() != nil {
+			return entity.SessionInspection{}, ctx.Err()
+		}
+	}
+	return repo.Get(ctx, ref.ID)
+}
+
 func (i sessionInspector) Refresh(ctx context.Context, ref entity.SessionRef, revision string) (*entity.SessionInspection, error) {
 	repo, err := i.repos.get(ref.Source)
 	if err != nil {

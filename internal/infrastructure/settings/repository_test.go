@@ -3,6 +3,7 @@ package settings_test
 import (
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -49,6 +50,9 @@ func TestRepositoryDoesNotOverwriteAnUnreadableConfig(t *testing.T) {
 		"broken TOML":           "[table\ncolumns = [",
 		"unsupported settings":  "[table]\ncolumns = [\"size\"]\n[preview]\nvisible = false\n",
 		"missing columns array": "[table]\n",
+		"unknown provider":      "[providers.other]\nbinary = \"/other\"\n",
+		"unknown provider key":  "[providers.codex]\nversion = \"1.0\"\n",
+		"invalid provider type": "[providers.codex]\nbinary = 42\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := configPath(t)
@@ -61,6 +65,9 @@ func TestRepositoryDoesNotOverwriteAnUnreadableConfig(t *testing.T) {
 			repo := settings.Repository{}
 			if err := repo.Save(t.Context(), entity.TableSettings{Columns: []string{"date"}, DateMode: "relative", DateFormat: "02-01-06"}); err == nil {
 				t.Fatal("Save should reject the existing document")
+			}
+			if err := repo.SaveProvider(t.Context(), entity.SessionSourceCodex, entity.ProviderPaths{Binary: "/codex"}); err == nil {
+				t.Fatal("SaveProvider should reject the existing document")
 			}
 			got, err := os.ReadFile(path)
 			if err != nil || string(got) != original {
@@ -85,5 +92,101 @@ func TestRepositoryDefaultsOnlyMissingDateSettingsInLegacyConfig(t *testing.T) {
 		if err != nil || got.DateMode != defaults.DateMode || got.DateFormat != tc.wantFormat || !slices.Equal(got.Columns, []string{"date", "session"}) {
 			t.Fatalf("Load = %+v, %v; want legacy columns, default mode and layout %q", got, err, tc.wantFormat)
 		}
+	}
+}
+
+func TestRepositoryUsesTableDefaultsForProvidersOnlyDocument(t *testing.T) {
+	path := configPath(t)
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("[providers.codex]\nsessions_path = \"/manual/codex\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	defaults := entity.TableSettings{Columns: []string{"agent"}, DateMode: entity.DateTimestamp, DateFormat: "15:04", PreviewVisible: true}
+	got, err := (settings.Repository{}).Load(t.Context(), defaults)
+	if err != nil || !slices.Equal(got.Columns, defaults.Columns) || got.DateMode != defaults.DateMode || got.DateFormat != defaults.DateFormat || !got.PreviewVisible {
+		t.Fatalf("Load = %+v, %v; want %+v", got, err, defaults)
+	}
+}
+
+func TestRepositoryPreservesOtherSettingsOnProviderAndTableWrites(t *testing.T) {
+	path := configPath(t)
+	repo := settings.Repository{}
+	ctx := t.Context()
+	if got, err := repo.LoadProviders(ctx); err != nil || len(got) != 0 {
+		t.Fatalf("LoadProviders without a config = %+v, %v", got, err)
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	legacy := "[table]\ncolumns = [\"agent\"]\npreview_visible = true\n"
+	if err := os.WriteFile(path, []byte(legacy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	codex := entity.ProviderPaths{Binary: "/manual/codex/bin/codex", SessionsPath: "~/.codex-alt"}
+	kimi := entity.ProviderPaths{SessionsPath: "/manual/kimi"}
+	if err := repo.SaveProvider(ctx, entity.SessionSourceCodex, codex); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.SaveProvider(ctx, entity.SessionSourceKimi, kimi); err != nil {
+		t.Fatal(err)
+	}
+	defaults := entity.TableSettings{DateMode: entity.DateTimestamp, DateFormat: "15:04"}
+	table, err := repo.Load(ctx, defaults)
+	if err != nil || !slices.Equal(table.Columns, []string{"agent"}) || table.DateMode != defaults.DateMode || table.DateFormat != defaults.DateFormat || !table.PreviewVisible {
+		t.Fatalf("provider save changed table settings: %+v, %v", table, err)
+	}
+	table.Columns = []string{"project", "session"}
+	if err := repo.Save(ctx, table); err != nil {
+		t.Fatal(err)
+	}
+	want := entity.ProviderSettings{entity.SessionSourceCodex: codex, entity.SessionSourceKimi: kimi}
+	if got, err := repo.LoadProviders(ctx); err != nil || !maps.Equal(got, want) {
+		t.Fatalf("provider settings after table save = %+v, %v; want %+v", got, err, want)
+	}
+
+	if err := repo.SaveProvider(ctx, entity.SessionSourceCodex, entity.ProviderPaths{}); err != nil {
+		t.Fatal(err)
+	}
+	delete(want, entity.SessionSourceCodex)
+	if got, err := repo.LoadProviders(ctx); err != nil || !maps.Equal(got, want) {
+		t.Fatalf("provider settings after reset = %+v, %v; want %+v", got, err, want)
+	}
+}
+
+func TestRepositoryKeepsConcurrentTableAndProviderUpdates(t *testing.T) {
+	configPath(t)
+	repo := settings.Repository{}
+	ctx := t.Context()
+	release := make(chan struct{})
+	done := make(chan error, 3)
+	table := entity.TableSettings{Columns: []string{"agent"}, PreviewVisible: true}
+	go func() {
+		<-release
+		done <- repo.Save(ctx, table)
+	}()
+	want := entity.ProviderSettings{
+		entity.SessionSourceCodex: {Binary: "/codex"},
+		entity.SessionSourceKimi:  {Binary: "/kimi"},
+	}
+	for source, paths := range want {
+		go func() {
+			<-release
+			done <- repo.SaveProvider(ctx, source, paths)
+		}()
+	}
+	close(release)
+	for range 3 {
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	}
+	if got, err := repo.LoadProviders(ctx); err != nil || !maps.Equal(got, want) {
+		t.Fatalf("concurrent saves lost provider settings: %+v, %v; want %+v", got, err, want)
+	}
+	if got, err := repo.Load(ctx, entity.TableSettings{}); err != nil || !slices.Equal(got.Columns, table.Columns) || !got.PreviewVisible {
+		t.Fatalf("concurrent saves lost table settings: %+v, %v; want %+v", got, err, table)
 	}
 }

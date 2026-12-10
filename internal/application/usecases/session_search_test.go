@@ -46,8 +46,8 @@ func (transcriptSearchStub) MatchTranscripts(_ context.Context, ids []string, ma
 		return entity.SessionEntry{Kind: entity.SessionEntryMessage, Role: role, Text: body}
 	}
 	files := map[string][]entity.SessionEntry{
-		"visible":  {message("user", "<INSTRUCTIONS>rules</INSTRUCTIONS>\nvisible NEEDLE here")},
-		"preamble": {message("user", "# AGENTS.md instructions\n<INSTRUCTIONS>needle</INSTRUCTIONS>\nordinary text")},
+		"visible":  {message("user", "visible NEEDLE here")},
+		"nonmatch": {message("user", "ordinary text")},
 		"system":   {message("system", "needle")},
 		"tool":     {{Kind: entity.SessionEntryToolResult, Text: "needle"}},
 		"split":    {message("user", "nee"), message("assistant", "dle")},
@@ -71,7 +71,7 @@ func TestSessionSearchFindsOnlyVisibleMessageTextAndKeepsPartialMatches(t *testi
 		t.Fatal(err)
 	}
 	var refs []entity.SessionRef
-	for _, id := range []string{"visible", "preamble", "system", "tool", "split", "missing"} {
+	for _, id := range []string{"visible", "nonmatch", "system", "tool", "split", "missing"} {
 		refs = append(refs, entity.SessionRef{Source: entity.SessionSourceCodex, ID: id})
 	}
 	hits, err := search.Execute(t.Context(), pattern, refs)

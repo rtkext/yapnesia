@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"ass/internal/domain/entity"
 
@@ -15,28 +16,95 @@ import (
 
 type Repository struct{}
 
+// shortcut: serializes edits in one process; add a file lock for concurrent app instances.
+var writeMu sync.Mutex
+
 type document struct {
-	Table tableDocument `toml:"table"`
+	Table     *tableDocument                  `toml:"table"`
+	Providers map[string]entity.ProviderPaths `toml:"providers,omitempty"`
 }
 
 type tableDocument struct {
-	Columns    []string        `toml:"columns"`
-	DateMode   entity.DateMode `toml:"date_mode"`
-	DateFormat string          `toml:"date_format"`
+	Columns        []string         `toml:"columns"`
+	DateMode       *entity.DateMode `toml:"date_mode"`
+	DateFormat     *string          `toml:"date_format"`
+	QuotaWidget    *bool            `toml:"quota_widget"`
+	PreviewVisible *bool            `toml:"preview_visible"`
 }
 
 func (Repository) Load(ctx context.Context, defaults entity.TableSettings) (entity.TableSettings, error) {
-	if err := ctx.Err(); err != nil {
-		return entity.TableSettings{}, err
-	}
-	path, err := configPath()
+	doc, err := loadDocument(ctx)
 	if err != nil {
 		return entity.TableSettings{}, err
 	}
-	return readTable(path, defaults)
+	if table := doc.Table; table != nil {
+		defaults.Columns = table.Columns
+		if table.DateMode != nil {
+			defaults.DateMode = *table.DateMode
+		}
+		if table.DateFormat != nil {
+			defaults.DateFormat = *table.DateFormat
+		}
+		if table.QuotaWidget != nil {
+			defaults.QuotaWidget = *table.QuotaWidget
+		}
+		if table.PreviewVisible != nil {
+			defaults.PreviewVisible = *table.PreviewVisible
+		}
+	}
+	return defaults, nil
 }
 
 func (Repository) Save(ctx context.Context, table entity.TableSettings) error {
+	return updateDocument(ctx, func(doc *document) bool {
+		doc.Table = &tableDocument{
+			Columns:        table.Columns,
+			DateMode:       &table.DateMode,
+			DateFormat:     &table.DateFormat,
+			QuotaWidget:    &table.QuotaWidget,
+			PreviewVisible: &table.PreviewVisible,
+		}
+		return true
+	})
+}
+
+func (Repository) LoadProviders(ctx context.Context) (entity.ProviderSettings, error) {
+	doc, err := loadDocument(ctx)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	result := make(entity.ProviderSettings, len(doc.Providers))
+	for key, paths := range doc.Providers {
+		result[entity.SessionSource(key)] = paths
+	}
+	return result, nil
+}
+
+func (Repository) SaveProvider(ctx context.Context, source entity.SessionSource, paths entity.ProviderPaths) error {
+	if !source.HasProviderSettings() {
+		return fmt.Errorf("unknown provider %q", source)
+	}
+	key := string(source)
+	return updateDocument(ctx, func(doc *document) bool {
+		if paths == (entity.ProviderPaths{}) {
+			_, exists := doc.Providers[key]
+			delete(doc.Providers, key)
+			return exists
+		}
+		if doc.Providers == nil {
+			doc.Providers = make(map[string]entity.ProviderPaths)
+		}
+		doc.Providers[key] = paths
+		return true
+	})
+}
+
+func updateDocument(ctx context.Context, update func(*document) bool) error {
+	writeMu.Lock()
+	defer writeMu.Unlock()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -44,9 +112,17 @@ func (Repository) Save(ctx context.Context, table entity.TableSettings) error {
 	if err != nil {
 		return err
 	}
-	if _, err := readTable(path, entity.TableSettings{}); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	doc, err := readDocument(path)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
+	if !update(&doc) {
+		return nil
+	}
+	return writeDocument(ctx, path, doc)
+}
+
+func writeDocument(ctx context.Context, path string, doc document) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
@@ -56,8 +132,7 @@ func (Repository) Save(ctx context.Context, table entity.TableSettings) error {
 		return err
 	}
 	defer os.Remove(file.Name())
-	data := document{Table: tableDocument(table)}
-	err = toml.NewEncoder(file).Encode(data)
+	err = toml.NewEncoder(file).Encode(doc)
 	if err == nil {
 		err = file.Sync()
 	}
@@ -78,24 +153,40 @@ func configPath() (string, error) {
 	return filepath.Join(home, ".config", "ass", "config.toml"), nil
 }
 
-func readTable(path string, defaults entity.TableSettings) (entity.TableSettings, error) {
+func loadDocument(ctx context.Context) (document, error) {
+	if err := ctx.Err(); err != nil {
+		return document{}, err
+	}
+	path, err := configPath()
+	if err != nil {
+		return document{}, err
+	}
+	return readDocument(path)
+}
+
+func readDocument(path string) (document, error) {
 	info, err := os.Lstat(path)
 	if err != nil {
-		return entity.TableSettings{}, err
+		return document{}, err
 	}
 	if !info.Mode().IsRegular() {
-		return entity.TableSettings{}, fmt.Errorf("%s is not a regular file", path)
+		return document{}, fmt.Errorf("%s is not a regular file", path)
 	}
-	data := document{Table: tableDocument{DateMode: defaults.DateMode, DateFormat: defaults.DateFormat}}
+	var data document
 	meta, err := toml.DecodeFile(path, &data)
 	if err != nil {
-		return entity.TableSettings{}, fmt.Errorf("%s: %w", path, err)
+		return document{}, fmt.Errorf("%s: %w", path, err)
 	}
 	if rest := meta.Undecoded(); len(rest) != 0 {
-		return entity.TableSettings{}, fmt.Errorf("unsupported config key %s in %s", rest[0], path)
+		return document{}, fmt.Errorf("unsupported config key %s in %s", rest[0], path)
 	}
-	if !meta.IsDefined("table", "columns") {
-		return entity.TableSettings{}, fmt.Errorf("missing table.columns in %s", path)
+	if data.Table != nil && !meta.IsDefined("table", "columns") {
+		return document{}, fmt.Errorf("missing table.columns in %s", path)
 	}
-	return entity.TableSettings(data.Table), nil
+	for source := range data.Providers {
+		if !entity.SessionSource(source).HasProviderSettings() {
+			return document{}, fmt.Errorf("unknown provider %q in %s", source, path)
+		}
+	}
+	return data, nil
 }

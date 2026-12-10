@@ -47,9 +47,21 @@ func (u SettingsUseCase) Save(ctx context.Context, table entity.TableSettings) e
 	if err := validateTable(table); err != nil {
 		return err
 	}
-	if _, err := u.Load(ctx); err != nil {
+	existing, err := u.Load(ctx)
+	if err != nil {
 		return fmt.Errorf("existing config: %w", err)
 	}
+	// Only :p changes the last selected preview visibility.
+	table.PreviewVisible = existing.PreviewVisible
+	return u.repository.Save(ctx, table)
+}
+
+func (u SettingsUseCase) SavePreviewVisibility(ctx context.Context, visible bool) error {
+	table, err := u.Load(ctx)
+	if err != nil || table.PreviewVisible == visible {
+		return err
+	}
+	table.PreviewVisible = visible
 	return u.repository.Save(ctx, table)
 }
 

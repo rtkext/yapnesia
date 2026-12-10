@@ -10,3 +10,9 @@ import (
 type QuotaRepository interface {
 	Read(context.Context) (entity.QuotaSnapshot, error)
 }
+
+// QuotaProvider registers one account capability, independent of history adapters.
+type QuotaProvider struct {
+	Source entity.SessionSource
+	Reader QuotaRepository
+}

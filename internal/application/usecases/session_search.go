@@ -7,46 +7,58 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"ass/internal/application/ports"
 	"ass/internal/application/transcript"
 	"ass/internal/domain/entity"
 )
 
-type SearchPattern struct{ expression *regexp.Regexp }
+type SearchPattern struct {
+	expression *regexp.Regexp
+	literal    string
+}
 
 func CompileSearchPattern(text string) (SearchPattern, error) {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return SearchPattern{}, nil
 	}
-	var pattern strings.Builder
-	wildcard, start := false, 0
+	var pattern, segment strings.Builder
+	var literal string
+	longest := 2
+	flush := func() {
+		text := segment.String()
+		pattern.WriteString(regexp.QuoteMeta(text))
+		if count := utf8.RuneCountInString(text); count > longest && !strings.ContainsRune(text, 0) {
+			literal, longest = text, count
+		}
+		segment.Reset()
+	}
+	wildcard := false
 	for i := 0; i < len(text); i++ {
 		switch text[i] {
-		case '\\':
-			if i+1 < len(text) && strings.ContainsRune(`\%_`, rune(text[i+1])) {
-				pattern.WriteString(regexp.QuoteMeta(text[start:i]))
-				pattern.WriteString(regexp.QuoteMeta(text[i+1 : i+2]))
-				i++
-				start = i + 1
-			}
 		case '%', '_':
-			pattern.WriteString(regexp.QuoteMeta(text[start:i]))
+			flush()
 			pattern.WriteByte('.')
 			if text[i] == '%' {
 				pattern.WriteByte('*')
 			}
-			wildcard, start = true, i+1
+			wildcard = true
+		default:
+			if text[i] == '\\' && i+1 < len(text) && strings.ContainsRune(`\%_`, rune(text[i+1])) {
+				i++
+			}
+			segment.WriteByte(text[i])
 		}
 	}
-	pattern.WriteString(regexp.QuoteMeta(text[start:]))
+	flush()
 	expr := pattern.String()
 	if wildcard {
 		expr = "^" + expr + "$"
 	}
 	compiled, err := regexp.Compile("(?is)" + expr)
-	return SearchPattern{expression: compiled}, err
+	return SearchPattern{expression: compiled, literal: literal}, err
 }
 
 func (p SearchPattern) Match(field string) bool {
