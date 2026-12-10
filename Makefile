@@ -1,4 +1,4 @@
-.PHONY: help build build-binary run test test-terminal bench clean up down logs restart rebuild purge all pure-all generate-env env-docs env-docs-md docs cli-help
+.PHONY: help build build-binary run test test-terminal test-bekko bench clean up down logs restart rebuild purge all pure-all generate-env env-docs env-docs-md docs cli-help
 
 help: ## Show this help message
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
@@ -28,6 +28,10 @@ test-terminal: ## Test the CLI in a headless POSIX terminal (requires Python 3)
 		trap 'unlink "$$bin"' EXIT; \
 		go build -mod=readonly -o "$$bin" ./cmd/ass; \
 		python3 scripts/test_terminal.py "$$bin"
+
+test-bekko: ## Compare the local Bekko INT8 64d and 128d exports (opt-in)
+	@test -n "$$BEKKO_MODEL_DIR" || { echo "Set BEKKO_MODEL_DIR (see README)"; exit 1; }
+	@go test -mod=readonly ./internal/infrastructure/sessionindex -run '^TestBekkoSemanticIndex$$' -count=1 -v
 
 bench: ## Benchmark session rendering and the SQLite index
 	@go test -mod=readonly -run '^$$' -bench . -benchmem $(BENCHFLAGS) \

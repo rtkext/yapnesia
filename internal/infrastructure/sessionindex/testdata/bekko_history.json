@@ -1,0 +1,83 @@
+{
+  "sessions": [
+    {"store":"primary","id":"channels","entries":[
+      {"Kind":"message","Role":"user","Text":"Can we stop the integration test hanging when the last producer completes?"},
+      {"Kind":"message","Role":"assistant","Text":"The consumer goroutine was stuck ranging over a Go channel. The last producer returned without closing it; deferring close let the reader exit and the test finish."},
+      {"Kind":"message","Role":"assistant","Text":"The queue buffer size was not the cause. Increasing the capacity did not change shutdown."}
+    ]},
+    {"store":"primary","id":"webhook","entries":[
+      {"Kind":"message","Role":"user","Text":"Investigate repeat payment callbacks and how they are handled."},
+      {"Kind":"message","Role":"assistant","Text":"Webhook retries were charging customers twice. We persist an idempotency key before debiting the balance and ignore redelivered payment events."},
+      {"Kind":"message","Role":"assistant","Text":"We retry delivery only after returning a transient HTTP error, not after a permanent validation error."}
+    ]},
+    {"store":"primary","id":"wal","entries":[
+      {"Kind":"message","Role":"user","Text":"Why is disk usage increasing while catalog browsing stays idle?"},
+      {"Kind":"message","Role":"assistant","Text":"A long-lived SQLite read transaction prevented a WAL checkpoint. Closing the read cursor allows the checkpoint to reclaim space in the write-ahead log."},
+      {"Kind":"message","Role":"assistant","Text":"We enabled WAL mode at open so reads and writes can run concurrently."}
+    ]},
+    {"store":"archive","id":"terminal","entries":[
+      {"Kind":"message","Role":"user","Text":"При скролле в меню вниз выделение перепрыгивает через одну строку."},
+      {"Kind":"message","Role":"assistant","Text":"После выхода из полноэкранного приложения стрелки печатали буквы в оболочке. Исправление возвращает настройки терминала из сырого режима и отключает альтернативный экран."}
+    ]},
+    {"store":"primary","id":"journal","entries":[
+      {"Kind":"message","Role":"user","Text":"Можно ли загружать историю, пока агент пишет её на диск?"},
+      {"Kind":"message","Role":"assistant","Text":"Оборванная последняя строка JSONL приводила к исключению при чтении журнала. Теперь держим незавершённую запись до следующего чтения и обрабатываем только целые строки."},
+      {"Kind":"message","Role":"assistant","Text":"Повреждённую запись в середине файла пропускаем, а не превращаем её в пустое сообщение."}
+    ]},
+    {"store":"archive","id":"journal","entries":[
+      {"Kind":"message","Role":"user","Text":"The release archive needs a checksum and a reproducible bundle filename."},
+      {"Kind":"message","Role":"assistant","Text":"Publish the compressed release archive alongside a SHA-256 manifest."}
+    ]},
+    {"store":"primary","id":"activity-order","entries":[
+      {"Kind":"message","Role":"user","Text":"Несколько записей меняются в одну секунду, после синхронизации порядок скачет."},
+      {"Kind":"message","Role":"assistant","Text":"Для сессий с одинаковым временем активности добавили стабильную сортировку по источнику, идентификатору и хранилищу. Записи разных профилей теперь упорядочены детерминированно."}
+    ]},
+    {"store":"archive","id":"reuse","entries":[
+      {"Kind":"message","Role":"user","Text":"Можно ли не запускать субагента второй раз, если уже есть сохранённый результат его работы?"},
+      {"Kind":"message","Role":"assistant","Text":"Добавил повторное использование результатов только при совпадении версии входных файлов."},
+      {"Kind":"message","Role":"assistant","Text":"Статус субагента теперь сообщает о таймауте, если обработчик не отправил прогресс."}
+    ]},
+    {"store":"primary","id":"links","entries":[
+      {"Kind":"message","Role":"user","Text":"В тексте диалога есть относительные ссылки на исходники."},
+      {"Kind":"message","Role":"assistant","Text":"Разрешаем переход по относительной ссылке только внутри каталога проекта. После раскрытия символической ссылки проверяем итоговый путь и запрещаем доступ за пределами корня."}
+    ]},
+    {"store":"primary","id":"profile","entries":[
+      {"Kind":"message","Role":"user","Text":"При смене цветового оформления пропадают пользовательские поля профиля. Можно сохранить только оформление?"},
+      {"Kind":"message","Role":"assistant","Text":"Фоновое обновление профиля по-прежнему перечитывает свойства пользователя из файла."}
+    ]},
+    {"store":"archive","id":"widgets","entries":[
+      {"Kind":"message","Role":"user","Text":"The quota popup needs a clearer shape and less visual noise."},
+      {"Kind":"message","Role":"assistant","Text":"Menu bar leaders now sort agent badges by recent noncached tokens instead of provider registration order. A badge displays the busiest eligible runner."},
+      {"Kind":"message","Role":"assistant","Text":"Hovering a quota badge shows account reset times and credit balances."}
+    ]},
+    {"store":"primary","id":"viewport","entries":[
+      {"Kind":"message","Role":"user","Text":"Can the selected session stay active after terminal resizing instead of snapping to the top of the list?"},
+      {"Kind":"message","Role":"assistant","Text":"We clip the transcript to the new width before rendering the right pane."},
+      {"Kind":"message","Role":"user","Text":"Could text scroll independently within the transcript pane?"}
+    ]},
+    {"store":"primary","id":"search-paths","entries":[
+      {"Kind":"message","Role":"user","Text":"Workspace directories are used as searchable metadata."},
+      {"Kind":"message","Role":"assistant","Text":"Search treats the quoted filesystem path as literal text. It preserves spaces inside a directory name and does not interpret escaped wildcard markers."},
+      {"Kind":"message","Role":"assistant","Text":"The shell command to open a terminal quotes arguments before execution."}
+    ]},
+    {"store":"primary","id":"noise","entries":[
+      {"Kind":"tool_result","Role":"assistant","Text":"The consumer goroutine was stuck ranging over a Go channel; deferring close fixed the test."},
+      {"Kind":"message","Role":"system","Text":"The terminal raw mode was restored; a long-lived SQLite read transaction prevented a WAL checkpoint."},
+      {"Kind":"message","Role":"user","Text":"  "}
+    ]}
+  ],
+  "queries": [
+    {"group":"RU→EN","text":"Что делать, когда горутина в тесте никогда не выходит из чтения канала?","store":"primary","session":"channels","ordinal":1,"role":"assistant"},
+    {"group":"RU→EN","text":"Где мы устранили дублирование списаний при повторной доставке уведомления?","store":"primary","session":"webhook","ordinal":1,"role":"assistant"},
+    {"group":"RU→EN","text":"Как лечили разрастание журнала SQLite из-за старой читающей транзакции?","store":"primary","session":"wal","ordinal":1,"role":"assistant"},
+    {"group":"EN→RU","text":"Where did we restore keyboard navigation in the shell after quitting the fullscreen client?","store":"archive","session":"terminal","ordinal":1,"role":"assistant"},
+    {"group":"EN→RU","text":"Which change kept journal parsing from crashing on an unfinished last JSONL record?","store":"primary","session":"journal","ordinal":1,"role":"assistant"},
+    {"group":"EN→RU","text":"How did identical activity timestamps get a deterministic tie break across profiles?","store":"primary","session":"activity-order","ordinal":1,"role":"assistant"},
+    {"group":"RU→RU","text":"Найди вопрос про лишний вызов дочернего агента при наличии ответа в кэше","store":"archive","session":"reuse","ordinal":0,"role":"user"},
+    {"group":"RU→RU","text":"Где запретили ссылкам из переписки открывать файлы снаружи рабочей папки?","store":"primary","session":"links","ordinal":1,"role":"assistant"},
+    {"group":"RU→RU","text":"Найди запрос про потерю полей пользователя при переключении темы","store":"primary","session":"profile","ordinal":0,"role":"user"},
+    {"group":"EN→EN","text":"Where did we fix a desktop badge choosing the first runner rather than the busiest?","store":"archive","session":"widgets","ordinal":1,"role":"assistant"},
+    {"group":"EN→EN","text":"Find the question about preserving a row selection when the viewport gets narrower.","store":"primary","session":"viewport","ordinal":0,"role":"user"},
+    {"group":"EN→EN","text":"What change made quoted paths containing spaces findable?","store":"primary","session":"search-paths","ordinal":1,"role":"assistant"}
+  ]
+}
