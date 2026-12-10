@@ -50,3 +50,8 @@ coverage.out
 coverage.html
 
 .run
+
+# Local agent instructions and review notes
+/AGENTS.md
+/REVIEW.md
+/912_REVIEW.md
