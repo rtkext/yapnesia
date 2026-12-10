@@ -7,9 +7,6 @@ require (
 	charm.land/bubbletea/v2 v2.0.9
 	charm.land/glamour/v2 v2.0.0
 	charm.land/lipgloss/v2 v2.0.0
-	git.p.rtsl.onl/backend-platform/common/envgen v0.1.0
-	git.p.rtsl.onl/backend-platform/common/flagsobfs v0.1.0
-	git.p.rtsl.onl/backend-platform/common/logger v0.1.0
 	github.com/BurntSushi/toml v1.2.1
 	github.com/charmbracelet/x/ansi v0.11.7
 	github.com/rtkext/rcleanenv v1.5.1-r

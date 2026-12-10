@@ -2,14 +2,9 @@ FROM golang:1.25.8 AS builder
 
 WORKDIR /app
 
-# Configure git and Go for private repos
-ENV GOPRIVATE=git.p.rtsl.onl
-
 COPY go.mod go.sum ./
 
-# Use build secret for private repo authentication
-RUN --mount=type=secret,id=netrc,target=/root/.netrc go mod download
-
+RUN go mod download
 
 COPY . .
 

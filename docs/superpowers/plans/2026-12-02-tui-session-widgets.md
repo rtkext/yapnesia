@@ -14,7 +14,7 @@
 
 - Shared components do not import `ass/internal`. Preserve the existing CLI commands and concurrent work on the history adapter.
 - Demo uses synthetic data. No live agent, disk access, or history provider wiring.
-- Use `GOPRIVATE=git.p.rtsl.onl GOAUTH=netrc GOPROXY=https://goproxy.cn,direct` for dependency resolution. Do not copy or modify credentials.
+- Build dependencies are public; use `GOPROXY=https://goproxy.cn` if a mirror is needed.
 
 ## Review Focus
 

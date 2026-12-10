@@ -1,5 +1,3 @@
-//go:build !obfuscate
-
 package config
 
 var environment = "prod"

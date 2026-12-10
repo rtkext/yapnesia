@@ -10,12 +10,11 @@ The Codex catalog hides sessions that only contain housekeeping records when the
 
 ## Run locally
 
-Use Go 1.25.8 or later. Go uses your existing `~/.netrc` (or the file set by `NETRC`) for authentication to `git.p.rtsl.onl`.
+Use Go 1.25.8 or later. All build dependencies are public; no repository credentials are needed.
 
 ```bash
-export GOPRIVATE=git.p.rtsl.onl
-export GOAUTH=netrc
-export GOPROXY=https://goproxy.cn,direct
+# Optional mirror with a public fallback:
+export GOPROXY='https://goproxy.cn|https://proxy.golang.org'
 go mod download
 make run
 ```

@@ -2,19 +2,27 @@ package config
 
 import (
 	"ass/pkg/tools"
-	"git.p.rtsl.onl/backend-platform/common/logger"
+
 	cleanenv "github.com/rtkext/rcleanenv"
 	"go.uber.org/fx"
 )
 
+type LogConfig struct {
+	LogLevel        string `env:"LOG_LEVEL" env-default:"info" env-description:"Log level (debug, info, warn, error)"`
+	LogEncoding     string `env:"LOG_ENCODING" env-default:"json" env-description:"Log encoding (json, console)"`
+	LogTimeEncoding string `env:"LOG_TIME_ENCODING" env-default:"RFC3339" env-description:"Log time encoding"`
+	LogOutputPath   string `env:"LOG_OUTPUT_PATH" env-default:"stdout" env-description:"Log output path"`
+	IsDevelopment   bool
+}
+
 type Config struct {
-	Logger logger.LogConfig
+	Logger LogConfig
 }
 
 // Parts it is DI utility
 type Parts struct {
 	fx.Out
-	Log *logger.LogConfig
+	Log *LogConfig
 }
 
 func (c *Config) Unpack() (Parts, error) {
