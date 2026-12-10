@@ -1,9 +1,6 @@
 package codex
 
 import (
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/sessionfiles"
 	"context"
 	"errors"
 	"fmt"
@@ -13,14 +10,21 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"ass/internal/application/ports"
+	"ass/internal/domain/entity"
+	"ass/internal/infrastructure/sessionfiles"
 )
 
 type SessionRepository struct {
-	home string
+	home        string
+	binary      string
+	pinHome     bool
+	indexTitles indexTitleCache
 }
 
 func NewSessionRepository(home string) *SessionRepository {
-	return &SessionRepository{home: home}
+	return &SessionRepository{home: home, binary: "codex"}
 }
 
 func (*SessionRepository) Source() entity.SessionSource {
@@ -114,12 +118,7 @@ func (r *SessionRepository) List(ctx context.Context) ([]entity.SessionMetadata,
 			result = append(result, entry.metadata)
 		}
 	}
-	slices.SortFunc(result, func(a, b entity.SessionMetadata) int {
-		if order := b.ModifiedAt.Compare(a.ModifiedAt); order != 0 {
-			return order
-		}
-		return strings.Compare(a.Ref.ID, b.Ref.ID)
-	})
+	slices.SortFunc(result, entity.CompareSessionMetadata)
 	return result, nil
 }
 
@@ -129,6 +128,21 @@ func (r *SessionRepository) Get(ctx context.Context, id string) (entity.SessionI
 		return entity.SessionInspection{}, err
 	}
 	return *inspection, nil
+}
+
+func (r *SessionRepository) GetLocated(ctx context.Context, id, path string) (entity.SessionInspection, error) {
+	if !validIndexPath(path, isRollout) {
+		return entity.SessionInspection{}, errors.New("invalid Codex session locator")
+	}
+	root, err := r.openHome(ctx)
+	if err != nil {
+		return entity.SessionInspection{}, err
+	}
+	if root == nil {
+		return entity.SessionInspection{}, fmt.Errorf("%w: %q", ports.ErrSessionNotFound, id)
+	}
+	defer root.Close()
+	return readInspection(ctx, root, path, id)
 }
 
 func (r *SessionRepository) Refresh(ctx context.Context, id, revision string) (*entity.SessionInspection, error) {
@@ -142,14 +156,13 @@ func (r *SessionRepository) Refresh(ctx context.Context, id, revision string) (*
 	defer root.Close()
 
 	path, _, known := strings.Cut(revision, "\x00")
-	if known && fs.ValidPath(path) && filepath.IsLocal(path) && isRollout(filepath.Base(path)) &&
-		(strings.HasPrefix(path, "sessions/") || strings.HasPrefix(path, "archived_sessions/")) {
+	if known && validIndexPath(path, isRollout) {
 		info, err := root.Lstat(path)
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
 		if err == nil && info.Mode().IsRegular() {
-			if revision == rolloutRevision(path, id, info) {
+			if revision == rolloutRevision(path, id, info.Size(), info.ModTime()) {
 				return nil, nil
 			}
 		} else {
@@ -176,8 +189,8 @@ func (r *SessionRepository) Refresh(ctx context.Context, id, revision string) (*
 	return &inspection, nil
 }
 
-func rolloutRevision(path, id string, info fs.FileInfo) string {
-	return fmt.Sprintf("%s\x00%s\x00%d\x00%d", path, id, info.Size(), info.ModTime().UnixNano())
+func rolloutRevision(path, id string, size int64, modified time.Time) string {
+	return fmt.Sprintf("%s\x00%s\x00%d\x00%d", path, id, size, modified.UnixNano())
 }
 
 func inspect(ctx context.Context, root *os.Root, path, id string) (entity.SessionInspection, error) {
@@ -248,7 +261,7 @@ func readInspection(ctx context.Context, root *os.Root, path, id string) (entity
 	}
 	inspection.Metadata.SizeBytes = info.Size()
 	inspection.Metadata.ModifiedAt = activityTime(path, inspection.Metadata.StartedAt, latest, info.ModTime())
-	inspection.Revision = rolloutRevision(path, id, info)
+	inspection.Revision = rolloutRevision(path, id, info.Size(), info.ModTime())
 	return inspection, nil
 }
 

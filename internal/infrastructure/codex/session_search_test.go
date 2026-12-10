@@ -3,13 +3,16 @@ package codex_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"ass/internal/application/ports"
 	"ass/internal/domain/entity"
 	"ass/internal/infrastructure/codex"
 )
@@ -17,7 +20,7 @@ import (
 func TestMatchTranscriptsKeepsHitsWhenSomeRolloutsAreUnavailable(t *testing.T) {
 	home := t.TempDir()
 	plain := header("duplicate", "2026-12-01", "/repos/active")
-	writeRollout(t, home, "sessions/rollout-duplicate.jsonl", plain)
+	writeRollout(t, home, "sessions/rollout-renamed.jsonl", plain)
 	writeRollout(t, home, "archived_sessions/rollout-duplicate.jsonl", plain+conversation)
 	writeRollout(t, home, "archived_sessions/rollout-hit.jsonl", header("hit", "2026-12-01", "/repos/archive")+conversation+"invalid after match\n")
 	writeRollout(t, home, "sessions/rollout-unrequested.jsonl", header("unrequested", "2026-12-01", "/repos/other")+conversation)
@@ -28,6 +31,36 @@ func TestMatchTranscriptsKeepsHitsWhenSomeRolloutsAreUnavailable(t *testing.T) {
 	got, err := repo.MatchTranscripts(t.Context(), []string{"duplicate", "hit", "corrupt", "unidentified"}, match)
 	if err == nil || !slices.Equal(got, []string{"hit"}) {
 		t.Fatalf("expected the archived hit, no duplicate/unrequested hit and a partial error; got %v, %v", got, err)
+	}
+}
+
+func TestMatchTranscriptsUsesValidatedHeadersAndCatalogPrecedence(t *testing.T) {
+	home := t.TempDir()
+	older := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	newer := older.Add(time.Hour)
+	for _, file := range []struct {
+		path, body string
+		modified   time.Time
+	}{
+		{"sessions/rollout-fresh.jsonl", header("fresh", "2026-12-01", "/repo") + conversation, older},
+		{"sessions/rollout-other-name.jsonl", header("fresh", "2026-12-01", "/repo"), newer},
+		{"sessions/rollout-a.jsonl", header("tie", "2026-12-01", "/repo") + conversation, older},
+		{"sessions/rollout-tie.jsonl", header("tie", "2026-12-01", "/repo"), older},
+		{"sessions/rollout-fallback.jsonl", `{"type":"session_meta","payload":{"id":"fallback","cwd":123}}` + "\n", newer},
+		{"archived_sessions/rollout-old-name.jsonl", "\n" + `{"type":"session_meta","payload":{"session_id":"fallback"}}` + "\n" + conversation, older},
+		{"sessions/rollout-filename-only.jsonl", header("another-id", "2026-12-01", "/repo") + conversation, newer},
+	} {
+		writeRollout(t, home, file.path, file.body)
+		if err := os.Chtimes(filepath.Join(home, file.path), file.modified, file.modified); err != nil {
+			t.Fatal(err)
+		}
+	}
+	repo := codex.NewSessionRepository(home)
+	got, err := repo.MatchTranscripts(t.Context(), []string{"fresh", "tie", "fallback", "filename-only", "tie"}, func(entry entity.SessionEntry) bool {
+		return entry.Text == "Found a.go."
+	})
+	if !errors.Is(err, ports.ErrSessionNotFound) || !slices.Equal(got, []string{"tie", "fallback", "tie"}) {
+		t.Fatalf("expected the lexical tie-break and validated legacy header hits in request order, with a filename-only miss; got %v, %v", got, err)
 	}
 }
 
@@ -59,6 +92,19 @@ func TestMatchTranscriptsIgnoresHousekeepingAndSearchesTypedParts(t *testing.T) 
 	writeRollout(t, home, "sessions/rollout-user.jsonl", header("user", "2026-12-01", "/repo")+user)
 
 	repo := codex.NewSessionRepository(home)
+	for _, tc := range []struct{ id, want string }{{"hidden", ""}, {"mixed", "actual request"}} {
+		inspection, err := repo.Get(t.Context(), tc.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var texts []string
+		for _, entry := range inspection.Entries {
+			texts = append(texts, entry.Text)
+		}
+		if got := strings.Join(texts, "\n"); got != tc.want {
+			t.Errorf("inspection of %s: got %q, want %q", tc.id, got, tc.want)
+		}
+	}
 	rows, err := repo.List(t.Context())
 	if err != nil || len(rows) != 2 {
 		t.Fatalf("expected only searchable sessions in the catalog: %+v, %v", rows, err)
@@ -100,5 +146,28 @@ func TestMatchTranscriptsKeepsHitsFromAccessibleDirectories(t *testing.T) {
 	})
 	if !errors.Is(err, fs.ErrPermission) || !slices.Equal(got, []string{"readable"}) {
 		t.Fatalf("expected the readable hit and partial permission error, got %v, %v", got, err)
+	}
+}
+
+func BenchmarkRepositoryMatchTranscripts4096(b *testing.B) {
+	home := b.TempDir()
+	const count = 4096
+	id := func(i int) string { return fmt.Sprintf("01999fd5-5000-7000-8000-%012x", i) }
+	for i := range count {
+		name := "rollout-2026-11-01T10-00-00-" + id(i) + ".jsonl"
+		path := fmt.Sprintf("sessions/2026/11/%02d/%s", i%28+1, name)
+		if i%10 == 0 {
+			path = "archived_sessions/" + name
+		}
+		writeRollout(b, home, path, header(id(i), "2026-11-01", "/bench")+conversation)
+	}
+	repo := codex.NewSessionRepository(home)
+	ids := []string{id(count - 1), id(count / 2), id(0)}
+	match := func(entry entity.SessionEntry) bool { return entry.Text == "Found a.go." }
+	b.ReportAllocs()
+	for b.Loop() {
+		if hits, err := repo.MatchTranscripts(b.Context(), ids, match); err != nil || !slices.Equal(hits, ids) {
+			b.Fatalf("search = %v, %v; want %v", hits, err, ids)
+		}
 	}
 }

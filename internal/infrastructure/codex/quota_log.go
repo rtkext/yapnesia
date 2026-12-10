@@ -70,6 +70,7 @@ func readLogQuota(ctx context.Context, home string, now time.Time) entity.QuotaS
 func quotaFromLogLine(line []byte, now time.Time) entity.QuotaSnapshot {
 	type limits struct {
 		ID                 string          `json:"limit_id"`
+		PlanType           string          `json:"plan_type"`
 		CapturedAt         json.RawMessage `json:"captured_at"`
 		Primary, Secondary *quotaSnakeWindow
 	}
@@ -103,5 +104,5 @@ func quotaFromLogLine(line []byte, now time.Time) entity.QuotaSnapshot {
 	if at.IsZero() || at.After(now) {
 		return entity.QuotaSnapshot{}
 	}
-	return normalizeQuota(entity.QuotaSessionLog, at, rate.Primary.window(at), rate.Secondary.window(at))
+	return normalizeQuota(entity.QuotaSessionLog, at, rate.PlanType, rate.Primary.window(at), rate.Secondary.window(at))
 }

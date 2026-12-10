@@ -12,9 +12,10 @@ import (
 )
 
 type rolloutRecord struct {
-	Type      string
-	Timestamp string
-	Payload   json.RawMessage
+	Type       string
+	Timestamp  string
+	Payload    json.RawMessage
+	Provenance json.RawMessage `json:"internal_chat_message_metadata_passthrough"`
 }
 
 func decodeRecord(line []byte, terminated bool) (rolloutRecord, bool, error) {
@@ -119,14 +120,15 @@ func subagentParent(source, threadSource json.RawMessage) (isSubagent bool, pare
 
 func (r rolloutRecord) entry() (entity.SessionEntry, bool, error) {
 	var item struct {
-		Type      string
-		Role      string
-		Name      string
-		CallID    string `json:"call_id"`
-		Arguments json.RawMessage
-		Input     json.RawMessage
-		Output    json.RawMessage
-		Content   json.RawMessage
+		Type       string
+		Role       string
+		Name       string
+		CallID     string `json:"call_id"`
+		Arguments  json.RawMessage
+		Input      json.RawMessage
+		Output     json.RawMessage
+		Content    json.RawMessage
+		Provenance json.RawMessage `json:"internal_chat_message_metadata_passthrough"`
 	}
 	if err := decodePayload(r, &item); err != nil {
 		return entity.SessionEntry{}, false, err
@@ -137,19 +139,44 @@ func (r rolloutRecord) entry() (entity.SessionEntry, bool, error) {
 	entry := entity.SessionEntry{Timestamp: timestamp(r.Timestamp)}
 	switch item.Type {
 	case "message":
-		var parts []struct{ Text string }
+		if item.Role != "user" && item.Role != "assistant" {
+			return entry, false, nil
+		}
+		var parts []activityPart
 		if len(item.Content) != 0 {
 			if err := json.Unmarshal(item.Content, &parts); err != nil {
 				return entity.SessionEntry{}, false, fmt.Errorf("message content: %w", err)
 			}
 		}
 		var text []string
-		for _, part := range parts {
-			if part.Text != "" {
-				text = append(text, part.Text)
+		var kinds []string
+		if item.Role == "user" {
+			for _, raw := range []json.RawMessage{item.Provenance, r.Provenance} {
+				var provenance *messageProvenance
+				if len(raw) != 0 && json.Unmarshal(raw, &provenance) == nil && provenance != nil {
+					kinds, _ = contentKinds(provenance, len(parts))
+					break
+				}
 			}
 		}
-		entry.Kind, entry.Role, entry.Text = entity.SessionEntryMessage, item.Role, strings.Join(text, "\n")
+		typed := len(kinds) > 0
+		if typed {
+			text = typedParts(parts, kinds)
+		} else {
+			for _, part := range parts {
+				if body, ok := part.text(); ok && body != "" {
+					text = append(text, body)
+				}
+			}
+		}
+		body := strings.Join(text, "\n")
+		if item.Role == "user" && !typed {
+			body = withoutCodexPreamble(body)
+		}
+		if strings.TrimSpace(body) == "" {
+			return entry, false, nil
+		}
+		entry.Kind, entry.Role, entry.Text = entity.SessionEntryMessage, item.Role, body
 	case "function_call", "custom_tool_call":
 		input := item.Arguments
 		if item.Type == "custom_tool_call" {

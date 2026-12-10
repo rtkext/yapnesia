@@ -28,8 +28,7 @@ func TestCodexHistoryFxComposition(t *testing.T) {
 
 	var getter usecases.SessionGetterUseCase
 	var inspector usecases.SessionInspectorUseCase
-	var quota usecases.QuotaGetterUseCase
-	app := fx.New(fx.NopLogger, application.Module, infrastructure.Module, fx.Populate(&getter, &inspector, &quota))
+	app := fx.New(fx.NopLogger, application.Module, infrastructure.Module, fx.Populate(&getter, &inspector))
 	if err := app.Err(); err != nil {
 		t.Fatal(err)
 	}

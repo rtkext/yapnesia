@@ -28,6 +28,9 @@ func quotaFixture(t *testing.T, status int, body string) (*QuotaRepository, *int
 	r := NewQuotaRepository(home)
 	calls := 0
 	r.client.Transport = quotaTransport(func(req *http.Request) (*http.Response, error) {
+		if req.URL.String() == resetCreditsEndpoint {
+			return &http.Response{StatusCode: http.StatusNotFound, Body: io.NopCloser(strings.NewReader(""))}, nil
+		}
 		calls++
 		if req.Method != "GET" || req.URL.String() != "https://chatgpt.com/backend-api/wham/usage" ||
 			req.Header.Get("Authorization") != "Bearer synthetic-token" || req.Header.Get("ChatGPT-Account-Id") != "synthetic-account" {
@@ -69,6 +72,9 @@ printf '%s\n' '{"id":2,"result":{"rateLimits":{"secondary":{"usedPercent":25,"wi
 
 func TestQuotaRateLimitUsesOnlyHistoricalFallbackUntilRetry(t *testing.T) {
 	r, calls := quotaFixture(t, http.StatusTooManyRequests, `{}`)
+	if r.client.Timeout != 8*time.Second {
+		t.Fatalf("Codex usage timeout = %s; want 8s", r.client.Timeout)
+	}
 	fakeCodex(t, `printf 'unexpected' > "$CODEX_HOME/rpc-started"`)
 	now := time.Now().Truncate(time.Second)
 	dir := filepath.Join(r.home, "sessions", now.Format("2006/01/02"))
@@ -80,6 +86,7 @@ func TestQuotaRateLimitUsesOnlyHistoricalFallbackUntilRetry(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "rollout-fixture.jsonl"), []byte(log), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	before := time.Now()
 	for range 2 {
 		got, err := r.Read(t.Context())
 		if err == nil || got.Source != entity.QuotaSessionLog || !got.ObservedAt.Equal(now.Add(-time.Minute)) ||
@@ -89,6 +96,9 @@ func TestQuotaRateLimitUsesOnlyHistoricalFallbackUntilRetry(t *testing.T) {
 	}
 	if *calls != 1 {
 		t.Fatalf("429 cooldown allowed another OAuth request: %d", *calls)
+	}
+	if r.retryUntil.Before(before.Add(5*time.Minute)) || r.retryUntil.After(time.Now().Add(5*time.Minute)) {
+		t.Fatalf("missing Retry-After should use a five-minute cooldown; got %s", r.retryUntil.Sub(before))
 	}
 	if _, err := os.Stat(filepath.Join(r.home, "rpc-started")); !os.IsNotExist(err) {
 		t.Fatalf("app-server ran despite 429: %v", err)
@@ -116,4 +126,39 @@ func fakeCodex(t *testing.T, script string) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir)
+}
+
+func TestMonthlyQuotaDetectionAcrossCodexSources(t *testing.T) {
+	assertMonthly := func(t *testing.T, got entity.QuotaSnapshot, err error, wantSource entity.QuotaSource) {
+		t.Helper()
+		if err != nil || got.Source != wantSource || got.FiveHour != nil || got.Weekly != nil || got.Monthly == nil || got.Monthly.RemainingPercent == nil || *got.Monthly.RemainingPercent != 75 || got.Monthly.ResetsAt.Unix() != 1798000000 {
+			t.Fatalf("monthly quota = %+v, %v", got, err)
+		}
+	}
+	t.Run("OAuth with a 30-day primary", func(t *testing.T) {
+		r, _ := quotaFixture(t, http.StatusOK, `{"plan_type":"free","rate_limit":{"primary_window":{"used_percent":25,"limit_window_seconds":2592000,"reset_at":1798000000},"secondary_window":null}}`)
+		got, err := r.Read(t.Context())
+		assertMonthly(t, got, err, entity.QuotaOAuth)
+	})
+	t.Run("Free plan with one window and no duration", func(t *testing.T) {
+		r, _ := quotaFixture(t, http.StatusOK, `{"plan_type":"free","rate_limit":{"primary_window":{"used_percent":25,"reset_at":1798000000}}}`)
+		got, err := r.Read(t.Context())
+		assertMonthly(t, got, err, entity.QuotaOAuth)
+	})
+	t.Run("app-server", func(t *testing.T) {
+		fakeCodex(t, `
+IFS= read -r request || exit 1
+printf '%s\n' '{"id":1,"result":{}}'
+IFS= read -r request || exit 2
+IFS= read -r request || exit 3
+printf '%s\n' '{"id":2,"result":{"rateLimits":{"planType":"free","primary":{"usedPercent":25,"windowDurationMins":43200,"resetsAt":1798000000},"secondary":null}}}'
+`)
+		got, err := readAppServerQuota(t.Context(), "codex", t.TempDir())
+		assertMonthly(t, got, err, entity.QuotaAppServer)
+	})
+	t.Run("historical rollout", func(t *testing.T) {
+		line := []byte(`{"timestamp":"2026-12-02T10:00:00Z","payload":{"rate_limits":{"plan_type":"free","primary":{"used_percent":25,"window_minutes":43200,"resets_at":1798000000},"secondary":null}}}`)
+		got := quotaFromLogLine(line, time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC))
+		assertMonthly(t, got, nil, entity.QuotaSessionLog)
+	})
 }

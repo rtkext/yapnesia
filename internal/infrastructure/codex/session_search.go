@@ -2,11 +2,10 @@ package codex
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
-	"strings"
+	"sync"
 
 	"ass/internal/application/ports"
 	"ass/internal/domain/entity"
@@ -25,18 +24,32 @@ func (r *SessionRepository) MatchTranscripts(ctx context.Context, ids []string, 
 		return nil, ports.ErrSessionNotFound
 	}
 	defer root.Close()
-	entries, discoveryErr := sessionfiles.ScanAvailable(ctx, root, []string{"sessions", "archived_sessions"}, isRollout, func(ctx context.Context, path string) (catalogEntry, error) {
+	wanted := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		wanted[id] = struct{}{}
+	}
+	files := make(map[string]catalogEntry, len(wanted))
+	var mu sync.Mutex
+	// Legacy filenames need not contain the ID, so validate headers but keep only requested entries.
+	_, discoveryErr := sessionfiles.ScanAvailable(ctx, root, []string{"sessions", "archived_sessions"}, isRollout, func(ctx context.Context, path string) (struct{}, error) {
 		entry, err := readCatalogEntry(ctx, root, path, nil)
 		if err != nil {
 			// A missing requested ID will be counted below; an unrelated bad header must not abort the search.
-			return catalogEntry{}, ctx.Err()
+			return struct{}{}, ctx.Err()
 		}
-		return entry, nil
+		id := entry.metadata.Ref.ID
+		if _, ok := wanted[id]; ok && id != "" {
+			mu.Lock()
+			if current, found := files[id]; !found || entry.preferredTo(current) {
+				files[id] = entry
+			}
+			mu.Unlock()
+		}
+		return struct{}{}, nil
 	})
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	files := preferredCatalog(entries)
 	var hits []string
 	var firstError error
 	unavailable := 0
@@ -93,14 +106,6 @@ func matchTranscript(ctx context.Context, root *os.Root, path, id string, match 
 			if err != nil {
 				return false, err
 			}
-			if ok && entry.Kind == entity.SessionEntryMessage {
-				switch entry.Role {
-				case "system", "developer":
-					return true, nil
-				case "user":
-					entry.Text, ok = searchableUserText(line, entry.Text)
-				}
-			}
 			matched = ok && match(entry)
 		}
 		return !matched, nil
@@ -109,20 +114,4 @@ func matchTranscript(ctx context.Context, root *os.Root, path, id string, match 
 		err = fmt.Errorf("%w: %q", ports.ErrSessionNotFound, id)
 	}
 	return matched, err
-}
-
-func searchableUserText(line []byte, original string) (string, bool) {
-	var record activityRecord
-	if err := json.Unmarshal(line, &record); err != nil {
-		return original, true
-	}
-	kinds, valid := record.contentKinds()
-	if !valid {
-		return original, true
-	}
-	if len(kinds) == 0 {
-		return original, !record.housekeepingUser(nil)
-	}
-	parts := record.typedParts(kinds)
-	return strings.Join(parts, "\n"), len(parts) != 0
 }

@@ -1,6 +1,7 @@
 package codex
 
 import (
+	"strings"
 	"time"
 
 	"ass/internal/domain/entity"
@@ -44,10 +45,21 @@ func (w *quotaSnakeWindow) window(observedAt time.Time) *quotaWindowInput {
 	return &quotaWindowInput{used, minutes, reset}
 }
 
-func normalizeQuota(source entity.QuotaSource, observedAt time.Time, primary, secondary *quotaWindowInput) entity.QuotaSnapshot {
+func normalizeQuota(source entity.QuotaSource, observedAt time.Time, plan string, primary, secondary *quotaWindowInput) entity.QuotaSnapshot {
 	snapshot := entity.QuotaSnapshot{Source: source, ObservedAt: observedAt}
+	free := strings.EqualFold(plan, "free")
 	hasLength := (primary != nil && primary.minutes != nil) || (secondary != nil && secondary.minutes != nil)
 	if !hasLength {
+		if free {
+			first, second := quotaWindow(primary, 0), quotaWindow(secondary, 0)
+			if (first == nil) != (second == nil) {
+				snapshot.Monthly = first
+				if first == nil {
+					snapshot.Monthly = second
+				}
+			}
+			return snapshot
+		}
 		// In legacy replies a lone primary slot is ambiguous, not necessarily 5h.
 		if secondary != nil {
 			snapshot.FiveHour = quotaWindow(primary, 300)
@@ -60,14 +72,17 @@ func normalizeQuota(source entity.QuotaSource, observedAt time.Time, primary, se
 			continue
 		}
 		minutes := *w.minutes
-		if minutes <= 0 || minutes > 62*24*60 {
-			continue
-		}
-		if minutes < 24*60 && snapshot.FiveHour == nil {
+		switch {
+		case minutes >= 28*24*60 && minutes <= 31*24*60 && snapshot.Monthly == nil:
+			snapshot.Monthly = quotaWindow(w, minutes)
+		case minutes > 0 && minutes < 24*60 && snapshot.FiveHour == nil:
 			snapshot.FiveHour = quotaWindow(w, minutes)
-		} else if minutes >= 24*60 && snapshot.Weekly == nil {
+		case minutes == 7*24*60 && snapshot.Weekly == nil:
 			snapshot.Weekly = quotaWindow(w, minutes)
 		}
+	}
+	if free && snapshot.Monthly != nil {
+		snapshot.FiveHour, snapshot.Weekly = nil, nil
 	}
 	return snapshot
 }

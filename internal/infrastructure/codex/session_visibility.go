@@ -12,13 +12,23 @@ type messageProvenance struct {
 }
 
 type activityPart struct {
-	Type, Text, Value, Data string
+	Type, Text  string
+	Value, Data json.RawMessage
 }
 
 func (part activityPart) text() (string, bool) {
 	switch part.Type {
 	case "", "text", "input_text", "output_text":
-		return cmp.Or(part.Text, part.Value, part.Data), true
+		if part.Text != "" {
+			return part.Text, true
+		}
+		for _, raw := range []json.RawMessage{part.Value, part.Data} {
+			var text string
+			if len(raw) != 0 && raw[0] == '"' && json.Unmarshal(raw, &text) == nil && text != "" {
+				return text, true
+			}
+		}
+		return "", true
 	default:
 		return "", false
 	}
@@ -78,12 +88,15 @@ func (record activityRecord) isHousekeeping() bool {
 }
 
 func (record activityRecord) contentKinds() ([]string, bool) {
-	provenance := cmp.Or(record.Payload.Provenance, record.Provenance)
+	return contentKinds(cmp.Or(record.Payload.Provenance, record.Provenance), len(record.Payload.Content))
+}
+
+func contentKinds(provenance *messageProvenance, partCount int) ([]string, bool) {
 	if provenance == nil || len(provenance.ItemKinds) == 0 {
 		return nil, true
 	}
 	kinds := provenance.ItemKinds
-	if len(kinds) != len(record.Payload.Content) {
+	if len(kinds) != partCount {
 		return nil, false
 	}
 	for _, k := range kinds {
@@ -99,9 +112,9 @@ func contentKind(raw string) string {
 	return strings.TrimSpace(kind)
 }
 
-func (record activityRecord) typedParts(kinds []string) []string {
+func typedParts(content []activityPart, kinds []string) []string {
 	var parts []string
-	for i, part := range record.Payload.Content {
+	for i, part := range content {
 		if text, ok := part.text(); ok && strings.HasPrefix(contentKind(kinds[i]), "user.") && strings.TrimSpace(text) != "" {
 			parts = append(parts, text)
 		}

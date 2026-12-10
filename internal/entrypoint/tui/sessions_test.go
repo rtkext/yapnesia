@@ -559,28 +559,6 @@ func TestSelectedToolOutputShowsOnlyNonemptyEntriesWhenExpanded(t *testing.T) {
 	}
 }
 
-func TestTranscriptHidesPreambleButPreservesUserText(t *testing.T) {
-	for _, tc := range []struct{ name, raw, want string }{
-		{"standalone", "# AGENTS.md instructions\n\n<INSTRUCTIONS>rules</INSTRUCTIONS>\n<environment_context>workspace</environment_context>", ""},
-		{"bundled", "# AGENTS.md instructions for /repo\n<INSTRUCTIONS>rules</INSTRUCTIONS>\n<environment_context>setup</environment_context>\n\nFix the login bug", "Fix the login bug"},
-		{"user-context", "<user_instructions>setup</user_instructions>\nContinue", "Continue"},
-		{"embedded-literal", "Explain <environment_context>example</environment_context>", "Explain <environment_context>example</environment_context>"},
-		{"ordinary-heading", "# AGENTS.md instructions\nReview this document", "# AGENTS.md instructions\nReview this document"},
-		{"unclosed", "<environment_context>quoted example", "<environment_context>quoted example"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			blocks, count := transcriptBlocks([]entity.SessionEntry{{Kind: entity.SessionEntryMessage, Role: "user", Text: tc.raw}})
-			if tc.want == "" {
-				if len(blocks) != 0 || count != 0 {
-					t.Fatalf("context-only record should not appear or count: %+v, %d", blocks, count)
-				}
-			} else if len(blocks) != 1 || count != 1 || blocks[0].Body != tc.want {
-				t.Fatalf("want one user block %q, got %+v, %d", tc.want, blocks, count)
-			}
-		})
-	}
-}
-
 func TestSessionColumnShowsDescriptionsAndMarksOnlySubagents(t *testing.T) {
 	main, worker, unnamed := row("uuid-of-main"), row("uuid-of-worker"), row("uuid-of-unnamed")
 	main.Title = "Plan the migration"

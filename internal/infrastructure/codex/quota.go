@@ -9,18 +9,19 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"ass/internal/domain/entity"
+	"ass/internal/infrastructure/httpclient"
 	"ass/internal/infrastructure/sessionfiles"
 )
 
 const (
 	quotaEndpoint = "https://chatgpt.com/backend-api/wham/usage"
 	quotaMaxBytes = 1 << 20
+	quotaRetryMin = 5 * time.Minute
 )
 
 var errQuotaUnavailable = errors.New("Codex returned no usable quota windows")
@@ -33,18 +34,17 @@ func (e quotaThrottled) Error() string {
 
 type QuotaRepository struct {
 	home   string
+	binary string
 	client http.Client
 
 	mu         sync.Mutex
 	retryUntil time.Time
+	resetMu    sync.Mutex
+	resetCache resetCreditsCache
 }
 
 func NewQuotaRepository(home string) *QuotaRepository {
-	return &QuotaRepository{home: home, client: http.Client{
-		Timeout: 8 * time.Second,
-		// Never forward the account credentials to a redirect target.
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}}
+	return &QuotaRepository{home: home, binary: "codex", client: httpclient.NewNoRedirect(8 * time.Second)}
 }
 
 func (r *QuotaRepository) Read(ctx context.Context) (entity.QuotaSnapshot, error) {
@@ -60,7 +60,7 @@ func (r *QuotaRepository) Read(ctx context.Context) (entity.QuotaSnapshot, error
 	}
 	var throttle quotaThrottled
 	if !errors.As(liveErr, &throttle) {
-		snapshot, rpcErr := readAppServerQuota(ctx, r.home)
+		snapshot, rpcErr := readAppServerQuota(ctx, r.binary, r.home)
 		if rpcErr == nil {
 			return snapshot, nil
 		}
@@ -77,6 +77,25 @@ func (r *QuotaRepository) Read(ctx context.Context) (entity.QuotaSnapshot, error
 }
 
 type oauthCredentials struct{ token, account string }
+
+func (c oauthCredentials) request(ctx context.Context, endpoint string) (*http.Request, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.token)
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", "ass")
+	if c.account != "" {
+		req.Header.Set("ChatGPT-Account-Id", c.account)
+	}
+	return req, nil
+}
+
+func (c oauthCredentials) matches(current oauthCredentials) bool {
+	return current.token != "" && current.account == c.account &&
+		(c.account != "" || current.token == c.token)
+}
 
 func readQuotaCredentials(ctx context.Context, home string) oauthCredentials {
 	root, err := os.OpenRoot(home)
@@ -123,15 +142,9 @@ func (r *QuotaRepository) readOAuth(ctx context.Context) (entity.QuotaSnapshot, 
 	if credentials.token == "" {
 		return entity.QuotaSnapshot{}, errors.New("Codex OAuth sign-in unavailable")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, quotaEndpoint, nil)
+	req, err := credentials.request(ctx, quotaEndpoint)
 	if err != nil {
 		return entity.QuotaSnapshot{}, errors.New("could not create Codex usage request")
-	}
-	req.Header.Set("Authorization", "Bearer "+credentials.token)
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ass")
-	if credentials.account != "" {
-		req.Header.Set("ChatGPT-Account-Id", credentials.account)
 	}
 	response, err := r.client.Do(req)
 	if err != nil {
@@ -140,7 +153,7 @@ func (r *QuotaRepository) readOAuth(ctx context.Context) (entity.QuotaSnapshot, 
 	defer response.Body.Close()
 	if response.StatusCode == http.StatusTooManyRequests {
 		now := time.Now()
-		until := retryTime(response.Header.Get("Retry-After"), now)
+		until := httpclient.RetryAfter(response.Header.Get("Retry-After"), now, quotaRetryMin, true)
 		r.mu.Lock()
 		if until.After(r.retryUntil) {
 			r.retryUntil = until
@@ -152,6 +165,7 @@ func (r *QuotaRepository) readOAuth(ctx context.Context) (entity.QuotaSnapshot, 
 		return entity.QuotaSnapshot{}, fmt.Errorf("Codex OAuth usage returned HTTP %d", response.StatusCode)
 	}
 	var usage struct {
+		PlanType  string `json:"plan_type"`
 		RateLimit struct {
 			Primary   *quotaSnakeWindow `json:"primary_window"`
 			Secondary *quotaSnakeWindow `json:"secondary_window"`
@@ -161,25 +175,17 @@ func (r *QuotaRepository) readOAuth(ctx context.Context) (entity.QuotaSnapshot, 
 	if err != nil || len(data) > quotaMaxBytes || json.Unmarshal(data, &usage) != nil {
 		return entity.QuotaSnapshot{}, errors.New("invalid Codex OAuth usage response")
 	}
-	if current := readQuotaCredentials(ctx, r.home); current.account != credentials.account ||
-		(credentials.account == "" && current.token != credentials.token) {
+	if !credentials.matches(readQuotaCredentials(ctx, r.home)) {
 		return entity.QuotaSnapshot{}, errors.New("Codex account changed during quota refresh")
 	}
 	now := time.Now()
-	snapshot := normalizeQuota(entity.QuotaOAuth, now, usage.RateLimit.Primary.window(now), usage.RateLimit.Secondary.window(now))
+	snapshot := normalizeQuota(entity.QuotaOAuth, now, usage.PlanType, usage.RateLimit.Primary.window(now), usage.RateLimit.Secondary.window(now))
 	if !snapshot.Available() {
 		return entity.QuotaSnapshot{}, errQuotaUnavailable
 	}
+	snapshot.ResetCredits = r.readResetCredits(ctx, credentials, now)
+	if !credentials.matches(readQuotaCredentials(ctx, r.home)) {
+		return entity.QuotaSnapshot{}, errors.New("Codex account changed during quota refresh")
+	}
 	return snapshot, nil
-}
-
-func retryTime(header string, now time.Time) time.Time {
-	until := now.Add(5 * time.Minute)
-	if seconds, err := strconv.ParseInt(strings.TrimSpace(header), 10, 32); err == nil && seconds > 300 {
-		return now.Add(time.Duration(seconds) * time.Second)
-	}
-	if date, err := http.ParseTime(header); err == nil && date.After(until) {
-		return date
-	}
-	return until
 }

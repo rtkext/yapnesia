@@ -231,3 +231,22 @@ func BenchmarkRepositoryGet8192(b *testing.B) {
 		}
 	}
 }
+
+func TestLocatedInspectionOpensOnlyTheSelectedRollout(t *testing.T) {
+	home := t.TempDir()
+	const selected = "sessions/rollout-target.jsonl"
+	writeRollout(t, home, selected, header("target", "2026-12-03", "/project")+conversation)
+	// The initial indexed preview must not scan unrelated, malformed journals.
+	writeRollout(t, home, "sessions/rollout-broken.jsonl", "not json\n")
+	repo := codex.NewSessionRepository(home)
+	got, err := repo.GetLocated(t.Context(), "target", selected)
+	if err != nil || len(got.Entries) != 4 || got.Metadata.CWD != "/project" {
+		t.Fatalf("located inspection = %+v, %v", got, err)
+	}
+	if _, err := repo.GetLocated(t.Context(), "other", selected); err == nil {
+		t.Fatal("accepted a path that belongs to another session ID")
+	}
+	if _, err := repo.GetLocated(t.Context(), "target", "../rollout-target.jsonl"); err == nil {
+		t.Fatal("accepted a locator outside the provider root")
+	}
+}

@@ -20,8 +20,18 @@ const titleReadBudget = 128 << 10
 const activityTailBudget = 256 << 10
 
 func threadNames(ctx context.Context, root *os.Root) map[string]string {
+	names, _, err := readThreadNames(ctx, root)
+	if err != nil {
+		clear(names) // The index is optional; fall back to the rollout.
+	}
+	return names
+}
+
+const threadNameJournal = "session_index.jsonl"
+
+func readThreadNames(ctx context.Context, root *os.Root) (map[string]string, fs.FileInfo, error) {
 	names := make(map[string]string)
-	_, err := sessionfiles.ReadLines(ctx, root, "session_index.jsonl", func(line []byte, _ bool) (bool, error) {
+	info, err := sessionfiles.ReadLines(ctx, root, threadNameJournal, func(line []byte, _ bool) (bool, error) {
 		var item struct {
 			ID   string
 			Name string `json:"thread_name"`
@@ -31,10 +41,7 @@ func threadNames(ctx context.Context, root *os.Root) map[string]string {
 		}
 		return true, nil
 	})
-	if err != nil {
-		clear(names) // The index is optional; fall back to the rollout.
-	}
-	return names
+	return names, info, err
 }
 
 func readCatalogEntry(ctx context.Context, root *os.Root, path string, names map[string]string) (catalogEntry, error) {
@@ -144,7 +151,7 @@ func (r rolloutRecord) titleCandidate(line []byte) (kind, title string) {
 			case "message":
 				if item.Role == "user" {
 					if kinds, valid := record.contentKinds(); valid && len(kinds) != 0 {
-						return "user", cleanTitle(strings.Join(record.typedParts(kinds), "\n"))
+						return "user", cleanTitle(strings.Join(typedParts(record.Payload.Content, kinds), "\n"))
 					}
 				}
 				if item.Role == "user" || item.Role == "assistant" {
