@@ -1,4 +1,4 @@
-.PHONY: help build build-binary run test clean up down logs restart rebuild purge all pure-all generate-env env-docs env-docs-md docs cli-help
+.PHONY: help build build-binary run test test-terminal bench clean up down logs restart rebuild purge all pure-all generate-env env-docs env-docs-md docs cli-help
 
 help: ## Show this help message
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
@@ -14,7 +14,7 @@ build-binary: ## Build the application binary
 
 run: ## Run the application locally
 	@echo "Starting ass..."
-	@go run ./cmd/ass run
+	@go run ./cmd/ass
 
 daemon: ## Run daemon mode
 	@echo "Starting daemon"
@@ -22,6 +22,16 @@ daemon: ## Run daemon mode
 test: ## Run tests
 	@echo "Running tests..."
 	@go test -v ./...
+
+test-terminal: ## Test the CLI in a headless POSIX terminal (requires Python 3)
+	@set -eu; bin=$$(mktemp "$${TMPDIR:-/tmp}/ass-pty.XXXXXX"); \
+		trap 'unlink "$$bin"' EXIT; \
+		go build -mod=readonly -o "$$bin" ./cmd/ass; \
+		python3 scripts/test_terminal.py "$$bin"
+
+bench: ## Benchmark session rendering and the SQLite index
+	@go test -mod=readonly -run '^$$' -bench . -benchmem $(BENCHFLAGS) \
+		./internal/entrypoint/tui ./internal/infrastructure/sessionindex
 
 test-integration: ## Run integration tests with pretty output (only failures shown)
 	@echo "Running integration tests..."
