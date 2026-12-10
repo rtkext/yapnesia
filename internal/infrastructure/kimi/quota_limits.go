@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 const fiveHours = 5 * time.Hour

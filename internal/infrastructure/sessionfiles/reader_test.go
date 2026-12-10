@@ -1,12 +1,12 @@
 package sessionfiles_test
 
 import (
-	"ass/internal/infrastructure/sessionfiles"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"yapnesia/internal/infrastructure/sessionfiles"
 )
 
 func TestReadLinesBoundsRecordsAndAllowsEarlyStop(t *testing.T) {

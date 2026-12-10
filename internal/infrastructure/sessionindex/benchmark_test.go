@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/transcript"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/transcript"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
 )
 
 func BenchmarkSessionIndexReads(b *testing.B) {

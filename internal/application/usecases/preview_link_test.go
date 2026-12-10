@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"ass/internal/application/usecases"
+	"yapnesia/internal/application/usecases"
 )
 
 type previewHost struct{ file, web string }

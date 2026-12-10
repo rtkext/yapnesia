@@ -10,15 +10,15 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/settings"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/settings"
 )
 
 func configPath(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	return filepath.Join(home, ".config", "ass", "config.toml")
+	return filepath.Join(home, ".config", "yapnesia", "config.toml")
 }
 
 func TestRepositoryStoresTableSettingsAtHomeConfigPath(t *testing.T) {

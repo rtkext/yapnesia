@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/application/ports"
+	"yapnesia/internal/application/ports"
 )
 
 func TestDeleteSessionOpenCode(t *testing.T) {
@@ -63,8 +63,8 @@ func TestDeleteSessionOpenCode(t *testing.T) {
 					t.Fatal(err)
 				}
 				r = NewSessionRepository(link)
-				t.Setenv("ASS_TEST_ALTERNATE_DB", alternate.path)
-				t.Setenv("ASS_TEST_DB_LINK", link)
+				t.Setenv("YAPNESIA_TEST_ALTERNATE_DB", alternate.path)
+				t.Setenv("YAPNESIA_TEST_DB_LINK", link)
 			}
 			exe, err := os.Executable()
 			if err != nil {
@@ -72,14 +72,14 @@ func TestDeleteSessionOpenCode(t *testing.T) {
 			}
 			script := `#!/bin/sh
 if [ "$1" = "--version" ] && [ "$#" = 1 ]; then
-	if [ -n "$ASS_TEST_ALTERNATE_DB" ]; then
-		/bin/ln -sf "$ASS_TEST_ALTERNATE_DB" "$ASS_TEST_DB_LINK" || exit 1
+	if [ -n "$YAPNESIA_TEST_ALTERNATE_DB" ]; then
+		/bin/ln -sf "$YAPNESIA_TEST_ALTERNATE_DB" "$YAPNESIA_TEST_DB_LINK" || exit 1
 	fi
-	printf '%s\n' "$ASS_TEST_VERSION"
+	printf '%s\n' "$YAPNESIA_TEST_VERSION"
 	exit 0
 fi
-printf '%s\n' "$@" > "$ASS_TEST_INVOKED"
-exec "$ASS_TEST_EXE" -test.run '^TestOpenCodeDeleteExecutable$' -- "$@" > "$ASS_TEST_INVOKED.out" 2>&1
+printf '%s\n' "$@" > "$YAPNESIA_TEST_INVOKED"
+exec "$YAPNESIA_TEST_EXE" -test.run '^TestOpenCodeDeleteExecutable$' -- "$@" > "$YAPNESIA_TEST_INVOKED.out" 2>&1
 `
 			if err := os.WriteFile(filepath.Join(dir, "opencode"), []byte(script), 0700); err != nil {
 				t.Fatal(err)
@@ -87,11 +87,11 @@ exec "$ASS_TEST_EXE" -test.run '^TestOpenCodeDeleteExecutable$' -- "$@" > "$ASS_
 			t.Setenv("PATH", dir)
 			t.Setenv("OPENCODE_DB", filepath.Join(dir, "wrong-store.db"))
 			t.Setenv("XDG_DATA_HOME", dir)
-			t.Setenv("ASS_TEST_EXE", exe)
-			t.Setenv("ASS_TEST_VERSION", tc.version)
-			t.Setenv("ASS_TEST_INVOKED", invoked)
-			t.Setenv("ASS_TEST_DB", r.path)
-			t.Setenv("ASS_TEST_DELETE_ACTION", tc.action)
+			t.Setenv("YAPNESIA_TEST_EXE", exe)
+			t.Setenv("YAPNESIA_TEST_VERSION", tc.version)
+			t.Setenv("YAPNESIA_TEST_INVOKED", invoked)
+			t.Setenv("YAPNESIA_TEST_DB", r.path)
+			t.Setenv("YAPNESIA_TEST_DELETE_ACTION", tc.action)
 			err = r.DeleteSession(t.Context(), tc.id)
 			if tc.wantError == "" && err != nil || tc.wantError != "" && (err == nil || !strings.Contains(err.Error(), tc.wantError)) {
 				native, _ := os.ReadFile(invoked + ".out")
@@ -114,7 +114,7 @@ exec "$ASS_TEST_EXE" -test.run '^TestOpenCodeDeleteExecutable$' -- "$@" > "$ASS_
 }
 
 func TestOpenCodeDeleteExecutable(t *testing.T) {
-	path := os.Getenv("ASS_TEST_DB")
+	path := os.Getenv("YAPNESIA_TEST_DB")
 	if len(os.Args) < 6 || path == "" {
 		return
 	}
@@ -123,7 +123,7 @@ func TestOpenCodeDeleteExecutable(t *testing.T) {
 	if wantErr != nil || actualErr != nil || !os.SameFile(wanted, actual) {
 		t.Fatalf("native operation targeted %q (%v), not %q (%v)", os.Getenv("OPENCODE_DB"), actualErr, path, wantErr)
 	}
-	action := os.Getenv("ASS_TEST_DELETE_ACTION")
+	action := os.Getenv("YAPNESIA_TEST_DELETE_ACTION")
 	if action == "skip" {
 		return
 	}

@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/sessionfiles"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/sessionfiles"
 )
 
 type part struct{ Type, Text string }

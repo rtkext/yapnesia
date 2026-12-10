@@ -17,9 +17,9 @@ import (
 	"time"
 	"unsafe"
 
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	"ass/internal/entrypoint/quotaview"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/entrypoint/quotaview"
 )
 
 // These intents are installed and called only on the AppKit thread.
@@ -35,14 +35,14 @@ func Run(ctx context.Context, frames <-chan usecases.DaemonUsageSnapshot, overvi
 	if ctx.Err() != nil {
 		return nil
 	}
-	if C.ass_quota_panel_prepare() == 0 {
+	if C.yapnesia_quota_panel_prepare() == 0 {
 		return errors.New("the quota widget requires a graphical macOS session")
 	}
 	marks := make(map[entity.SessionSource]string, len(brands))
 	for _, brand := range brands {
 		marks[brand.Source] = brand.Mark
 		mark, name, svg := C.CString(brand.Mark), C.CString(brand.Name), C.CString(brand.LogoSVG)
-		C.ass_quota_panel_register_brand(mark, name, svg)
+		C.yapnesia_quota_panel_register_brand(mark, name, svg)
 		C.free(unsafe.Pointer(svg))
 		C.free(unsafe.Pointer(name))
 		C.free(unsafe.Pointer(mark))
@@ -54,7 +54,7 @@ func Run(ctx context.Context, frames <-chan usecases.DaemonUsageSnapshot, overvi
 	defer func() { sessionRefresh, quotaExpansions = nil, nil }()
 	go func() {
 		defer close(done)
-		defer C.ass_quota_panel_stop()
+		defer C.yapnesia_quota_panel_stop()
 		for {
 			select {
 			case <-ctx.Done():
@@ -70,22 +70,22 @@ func Run(ctx context.Context, frames <-chan usecases.DaemonUsageSnapshot, overvi
 			}
 		}
 	}()
-	C.ass_quota_panel_run()
+	C.yapnesia_quota_panel_run()
 	cancel()
 	<-done
 	return nil
 }
 
-//export ass_refresh_sessions
-func ass_refresh_sessions() {
+//export yapnesia_refresh_sessions
+func yapnesia_refresh_sessions() {
 	select {
 	case sessionRefresh <- struct{}{}:
 	default:
 	}
 }
 
-//export ass_expand_quota
-func ass_expand_quota() {
+//export yapnesia_expand_quota
+func yapnesia_expand_quota() {
 	select {
 	case quotaExpansions <- struct{}{}:
 	default:
@@ -93,15 +93,15 @@ func ass_expand_quota() {
 }
 
 func updateUsagePanel(brands []entity.AgentBrand, marks map[entity.SessionSource]string, rows []sessionRateRow, totals map[entity.SessionSource]float64, failed bool) {
-	nativeTotals := make([]C.AssUsageTotal, 0, len(brands))
+	nativeTotals := make([]C.YapnesiaUsageTotal, 0, len(brands))
 	for _, brand := range brands {
 		if rate, ok := totals[brand.Source]; ok {
-			nativeTotals = append(nativeTotals, C.AssUsageTotal{mark: C.CString(brand.Mark), number: C.CString(formatRate(rate))})
+			nativeTotals = append(nativeTotals, C.YapnesiaUsageTotal{mark: C.CString(brand.Mark), number: C.CString(formatRate(rate))})
 		}
 	}
-	nativeRows := make([]C.AssSessionRate, len(rows))
+	nativeRows := make([]C.YapnesiaSessionRate, len(rows))
 	for i, row := range rows {
-		nativeRows[i] = C.AssSessionRate{
+		nativeRows[i] = C.YapnesiaSessionRate{
 			mark: C.CString(marks[row.source]), title: C.CString(row.title), number: C.CString(row.number), fill: C.double(row.fill),
 		}
 	}
@@ -109,7 +109,7 @@ func updateUsagePanel(brands []entity.AgentBrand, marks map[entity.SessionSource
 	if failed {
 		nativeFailed = 1
 	}
-	C.ass_quota_panel_update_usage(unsafe.SliceData(nativeRows), C.int(len(nativeRows)),
+	C.yapnesia_quota_panel_update_usage(unsafe.SliceData(nativeRows), C.int(len(nativeRows)),
 		unsafe.SliceData(nativeTotals), C.int(len(nativeTotals)), nativeFailed)
 	for _, row := range nativeRows {
 		C.free(unsafe.Pointer(row.mark))
@@ -123,9 +123,9 @@ func updateUsagePanel(brands []entity.AgentBrand, marks map[entity.SessionSource
 }
 
 func updatePanel(wings [2]quotaWing, sections []quotaSection, funds string, idle bool) {
-	var native [2]C.AssQuotaWing
+	var native [2]C.YapnesiaQuotaWing
 	for i, wing := range wings {
-		native[i] = C.AssQuotaWing{
+		native[i] = C.YapnesiaQuotaWing{
 			mark: C.CString(wing.mark), period: C.CString(wing.period),
 			remaining: C.double(wing.remaining),
 		}
@@ -136,16 +136,16 @@ func updatePanel(wings [2]quotaWing, sections []quotaSection, funds string, idle
 			native[i].activityOnly = 1
 		}
 	}
-	nativeSections := make([]C.AssQuotaSection, len(sections))
-	var nativeDetails []C.AssQuotaDetail
+	nativeSections := make([]C.YapnesiaQuotaSection, len(sections))
+	var nativeDetails []C.YapnesiaQuotaDetail
 	for i, section := range sections {
-		nativeSections[i] = C.AssQuotaSection{mark: C.CString(section.mark), resetCredits: C.CString(section.resetCredits),
+		nativeSections[i] = C.YapnesiaQuotaSection{mark: C.CString(section.mark), resetCredits: C.CString(section.resetCredits),
 			start: C.int(len(nativeDetails)), count: C.int(len(section.rows))}
 		if section.stale {
 			nativeSections[i].stale = 1
 		}
 		for _, row := range section.rows {
-			detail := C.AssQuotaDetail{group: C.CString(row.group), period: C.CString(row.period), reset: C.CString(row.reset)}
+			detail := C.YapnesiaQuotaDetail{group: C.CString(row.group), period: C.CString(row.period), reset: C.CString(row.reset)}
 			if row.remaining != nil {
 				detail.known = 1
 				detail.remaining = C.double(*row.remaining)
@@ -158,7 +158,7 @@ func updatePanel(wings [2]quotaWing, sections []quotaSection, funds string, idle
 	if idle {
 		nativeIdle = 1
 	}
-	C.ass_quota_panel_update(native[0], native[1],
+	C.yapnesia_quota_panel_update(native[0], native[1],
 		unsafe.SliceData(nativeSections), C.int(len(nativeSections)), unsafe.SliceData(nativeDetails), nativeBudget, nativeIdle)
 	C.free(unsafe.Pointer(nativeBudget))
 	for _, wing := range native {
@@ -176,30 +176,30 @@ func updatePanel(wings [2]quotaWing, sections []quotaSection, funds string, idle
 	}
 }
 
-func fromNative(r C.AssRect) rect {
+func fromNative(r C.YapnesiaRect) rect {
 	return rect{x: float64(r.x), y: float64(r.y), width: float64(r.width), height: float64(r.height)}
 }
 
-func toNative(r rect) C.AssRect {
-	return C.AssRect{x: C.double(r.x), y: C.double(r.y), width: C.double(r.width), height: C.double(r.height)}
+func toNative(r rect) C.YapnesiaRect {
+	return C.YapnesiaRect{x: C.double(r.x), y: C.double(r.y), width: C.double(r.width), height: C.double(r.height)}
 }
 
-//export ass_notch_layout
-func ass_notch_layout(screen C.AssRect, safeTop, auxLeft, auxRight, leftContent, rightContent, scale C.double) C.AssNotchLayout {
+//export yapnesia_notch_layout
+func yapnesia_notch_layout(screen C.YapnesiaRect, safeTop, auxLeft, auxRight, leftContent, rightContent, scale C.double) C.YapnesiaNotchLayout {
 	layout := layoutNotch(fromNative(screen), float64(safeTop), float64(auxLeft), float64(auxRight),
 		float64(leftContent), float64(rightContent), float64(scale))
-	return C.AssNotchLayout{notch: toNative(layout.notch), left: toNative(layout.left), right: toNative(layout.right)}
+	return C.YapnesiaNotchLayout{notch: toNative(layout.notch), left: toNative(layout.left), right: toNative(layout.right)}
 }
 
-//export ass_widget_placement
-func ass_widget_placement(native *C.AssWidgetDisplay, count C.int, main C.uint32_t, previous C.AssWidgetPlacement) C.AssWidgetPlacement {
+//export yapnesia_widget_placement
+func yapnesia_widget_placement(native *C.YapnesiaWidgetDisplay, count C.int, main C.uint32_t, previous C.YapnesiaWidgetPlacement) C.YapnesiaWidgetPlacement {
 	displays := make([]widgetDisplay, 0, int(count))
 	for _, display := range unsafe.Slice(native, int(count)) {
 		displays = append(displays, widgetDisplay{id: uint32(display.id), notched: display.notched != 0})
 	}
 	placement := chooseWidgetDisplay(displays, uint32(main),
 		widgetPlacement{display: uint32(previous.display), restore: uint32(previous.restore), notched: previous.notched != 0})
-	result := C.AssWidgetPlacement{display: C.uint32_t(placement.display), restore: C.uint32_t(placement.restore)}
+	result := C.YapnesiaWidgetPlacement{display: C.uint32_t(placement.display), restore: C.uint32_t(placement.restore)}
 	if placement.notched {
 		result.notched = 1
 	}

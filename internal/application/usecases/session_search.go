@@ -9,9 +9,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/transcript"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/transcript"
+	"yapnesia/internal/domain/entity"
 )
 
 type SearchPattern struct {

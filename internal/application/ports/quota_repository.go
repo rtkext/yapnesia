@@ -3,7 +3,7 @@ package ports
 import (
 	"context"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 // QuotaRepository may return a historical observation alongside a live refresh error.

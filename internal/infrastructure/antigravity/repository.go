@@ -17,8 +17,8 @@ import (
 	"time"
 	"unicode"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 
 	"github.com/google/uuid"
 	_ "modernc.org/sqlite"

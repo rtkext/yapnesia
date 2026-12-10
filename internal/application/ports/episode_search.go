@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 var ErrEpisodeEvidenceStale = errors.New("episode evidence no longer matches the indexed transcript")

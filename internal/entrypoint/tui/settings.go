@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"

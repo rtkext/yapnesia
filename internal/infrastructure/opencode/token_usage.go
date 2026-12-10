@@ -8,7 +8,7 @@ import (
 	"math"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func (r *SessionRepository) ReadTokenUsage(ctx context.Context, since, until time.Time) (entity.TokenUsageTotals, error) {

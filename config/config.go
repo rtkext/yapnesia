@@ -1,7 +1,7 @@
 package config
 
 import (
-	"ass/pkg/tools"
+	"yapnesia/pkg/tools"
 
 	cleanenv "github.com/rtkext/rcleanenv"
 	"go.uber.org/fx"

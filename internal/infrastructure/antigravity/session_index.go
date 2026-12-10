@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/indexfeed"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/indexfeed"
 )
 
 func (r *Repository) IndexScope() entity.SessionIndexScope {

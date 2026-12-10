@@ -1,7 +1,7 @@
 package application
 
 import (
-	"ass/internal/application/usecases"
+	"yapnesia/internal/application/usecases"
 
 	"go.uber.org/fx"
 )

@@ -5,9 +5,9 @@ import (
 	"slices"
 	"time"
 
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	"ass/internal/entrypoint/quotaview"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/entrypoint/quotaview"
 )
 
 type quotaWing struct {

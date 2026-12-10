@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
 
 	tea "charm.land/bubbletea/v2"
 )

@@ -3,7 +3,7 @@ package ports
 import (
 	"context"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 type OpenRouterFundsRepository interface {

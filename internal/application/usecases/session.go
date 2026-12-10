@@ -1,11 +1,11 @@
 package usecases
 
 import (
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
 	"context"
 	"errors"
 	"fmt"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 var ErrUnsupportedSessionSource = errors.New("unsupported session source")

@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func prepareResume(ctx context.Context, command entity.ResumeCommand) (func() error, error) {

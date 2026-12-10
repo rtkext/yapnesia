@@ -9,7 +9,8 @@ import (
 	"path/filepath"
 	"sync"
 
-	"ass/internal/domain/entity"
+	"yapnesia/config"
+	"yapnesia/internal/domain/entity"
 
 	"github.com/BurntSushi/toml"
 )
@@ -150,7 +151,7 @@ func configPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, ".config", "ass", "config.toml"), nil
+	return filepath.Join(home, ".config", config.AppID, "config.toml"), nil
 }
 
 func loadDocument(ctx context.Context) (document, error) {

@@ -5,7 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"ass/internal/application/ports"
+	"yapnesia/config"
+	"yapnesia/internal/application/ports"
 
 	"go.uber.org/fx"
 )
@@ -21,7 +22,7 @@ type configuredFunds struct {
 func configureFunds() configuredFunds {
 	settings := &keySettings{environment: strings.TrimSpace(os.Getenv("OPENROUTER_API_KEY"))}
 	if home, err := os.UserHomeDir(); err == nil && filepath.IsAbs(home) {
-		settings.path = filepath.Join(home, ".config", "ass", keyFilename)
+		settings.path = filepath.Join(home, ".config", config.AppID, keyFilename)
 	}
 	key, status, _ := settings.resolve() // A broken override disables billing, not the browser.
 	return configuredFunds{Funds: newFundsRepository(status.Kind, key), Settings: settings}

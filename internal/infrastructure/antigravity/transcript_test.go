@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func transcriptFixture(t *testing.T, data string) *os.Root {

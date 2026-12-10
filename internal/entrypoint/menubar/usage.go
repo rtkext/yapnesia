@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 const maxSessionGroups = 5

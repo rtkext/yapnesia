@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 // Forget removes derived data only after the provider confirms native deletion.

@@ -10,9 +10,9 @@ import (
 	"os"
 	"sort"
 
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/indexfeed"
-	"ass/internal/infrastructure/sessionfiles"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/indexfeed"
+	"yapnesia/internal/infrastructure/sessionfiles"
 )
 
 type journalCursor struct {

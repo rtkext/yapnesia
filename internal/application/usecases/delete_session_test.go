@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 type blockedDeleter struct{ t *testing.T }

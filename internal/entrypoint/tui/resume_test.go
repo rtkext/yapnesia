@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"

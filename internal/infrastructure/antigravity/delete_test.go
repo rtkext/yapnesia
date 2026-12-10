@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func TestDeleteSessionAntigravityCLI(t *testing.T) {
@@ -83,17 +83,17 @@ func TestDeleteSessionAntigravityCLI(t *testing.T) {
 			}
 			invoked := filepath.Join(dir, "invoked")
 			script := `#!/bin/sh
-printf '%s\n' "$@" > "$ASS_TEST_INVOKED"
-exec "$ASS_TEST_EXE" -test.run '^TestAntigravityCleanExecutable$' -- "$@"
+printf '%s\n' "$@" > "$YAPNESIA_TEST_INVOKED"
+exec "$YAPNESIA_TEST_EXE" -test.run '^TestAntigravityCleanExecutable$' -- "$@"
 `
 			if err := os.WriteFile(filepath.Join(dir, "agy"), []byte(script), 0700); err != nil {
 				t.Fatal(err)
 			}
 			t.Setenv("PATH", dir)
-			t.Setenv("ASS_TEST_EXE", exe)
-			t.Setenv("ASS_TEST_INVOKED", invoked)
-			t.Setenv("ASS_TEST_HOME", home)
-			t.Setenv("ASS_TEST_CLEAN_ACTION", tc.action)
+			t.Setenv("YAPNESIA_TEST_EXE", exe)
+			t.Setenv("YAPNESIA_TEST_INVOKED", invoked)
+			t.Setenv("YAPNESIA_TEST_HOME", home)
+			t.Setenv("YAPNESIA_TEST_CLEAN_ACTION", tc.action)
 			currentHome := home
 			if tc.changeHome {
 				currentHome = t.TempDir()
@@ -130,14 +130,14 @@ func writeAntigravityDatabase(t *testing.T, store, id string) {
 }
 
 func TestAntigravityCleanExecutable(t *testing.T) {
-	home := os.Getenv("ASS_TEST_HOME")
+	home := os.Getenv("YAPNESIA_TEST_HOME")
 	if len(os.Args) < 6 || home == "" {
 		return
 	}
 	if os.Getenv("HOME") != home {
 		t.Fatalf("native operation used home %q instead of %q", os.Getenv("HOME"), home)
 	}
-	action := os.Getenv("ASS_TEST_CLEAN_ACTION")
+	action := os.Getenv("YAPNESIA_TEST_CLEAN_ACTION")
 	if action == "skip" {
 		return
 	}

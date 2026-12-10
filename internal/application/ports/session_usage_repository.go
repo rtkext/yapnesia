@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 // SessionUsageRepository measures recent throughput from one agent's local logs.

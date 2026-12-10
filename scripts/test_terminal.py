@@ -1,4 +1,4 @@
-"""Headless POSIX terminal smoke test for the built ass executable."""
+"""Headless POSIX terminal smoke test for the built yapnesia executable."""
 
 import fcntl
 import json
@@ -52,7 +52,7 @@ class TerminalTest(unittest.TestCase):
             ("ansi256", {}),
             ("truecolor", {"COLORTERM": "truecolor"}),
         ):
-            with self.subTest(profile=profile), tempfile.TemporaryDirectory(prefix="ass-terminal-") as directory:
+            with self.subTest(profile=profile), tempfile.TemporaryDirectory(prefix="yapnesia-terminal-") as directory:
                 self.exercise(Path(directory), profile, term_env)
 
     def exercise(self, home, profile, term_env):
@@ -165,6 +165,6 @@ class TerminalTest(unittest.TestCase):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit(f"usage: {sys.argv[0]} path/to/ass")
+        sys.exit(f"usage: {sys.argv[0]} path/to/yapnesia")
     BINARY = Path(sys.argv.pop()).resolve(strict=True)
     unittest.main(verbosity=2)

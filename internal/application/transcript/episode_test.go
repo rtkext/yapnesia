@@ -7,8 +7,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"ass/internal/application/transcript"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/transcript"
+	"yapnesia/internal/domain/entity"
 )
 
 func TestBuildEpisodesKeepsFollowUpsAndRequiresExplicitBoundaries(t *testing.T) {

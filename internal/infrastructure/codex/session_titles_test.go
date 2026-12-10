@@ -1,11 +1,11 @@
 package codex_test
 
 import (
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/codex"
 	"encoding/json"
 	"strings"
 	"testing"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/codex"
 )
 
 func TestRepositoryListsDescriptionsAndSubagentKinds(t *testing.T) {

@@ -1,21 +1,21 @@
 package infrastructure
 
 import (
-	"ass/config"
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/antigravity"
-	"ass/internal/infrastructure/codex"
-	"ass/internal/infrastructure/kimi"
-	"ass/internal/infrastructure/linkhost"
-	"ass/internal/infrastructure/opencode"
-	"ass/internal/infrastructure/openrouter"
-	"ass/internal/infrastructure/providerconfig"
-	"ass/internal/infrastructure/sessionindex"
-	"ass/internal/infrastructure/settings"
 	"context"
 	"os"
 	"path/filepath"
+	"yapnesia/config"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/antigravity"
+	"yapnesia/internal/infrastructure/codex"
+	"yapnesia/internal/infrastructure/kimi"
+	"yapnesia/internal/infrastructure/linkhost"
+	"yapnesia/internal/infrastructure/opencode"
+	"yapnesia/internal/infrastructure/openrouter"
+	"yapnesia/internal/infrastructure/providerconfig"
+	"yapnesia/internal/infrastructure/sessionindex"
+	"yapnesia/internal/infrastructure/settings"
 
 	"go.uber.org/fx"
 )
@@ -47,7 +47,7 @@ func newProviderStartup(repo ports.ProviderSettingsRepository) entity.ProviderSt
 func newSessionIndex(lifecycle fx.Lifecycle) ports.SessionIndexStore {
 	var path string
 	if cache, err := os.UserCacheDir(); err == nil && filepath.IsAbs(cache) {
-		path = filepath.Join(cache, "ass", "session-index", "index.sqlite")
+		path = filepath.Join(cache, config.AppID, "session-index", "index.sqlite")
 	}
 	index := sessionindex.New(path)
 	lifecycle.Append(fx.Hook{

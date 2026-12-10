@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/infrastructure/codex"
+	"yapnesia/internal/infrastructure/codex"
 )
 
 func TestRepositoryHidesOnlyConfirmedHousekeeping(t *testing.T) {

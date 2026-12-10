@@ -1,9 +1,9 @@
 package tui
 
 import (
-	"ass/internal/domain/entity"
 	"strings"
 	"testing"
+	"yapnesia/internal/domain/entity"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"

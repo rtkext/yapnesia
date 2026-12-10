@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
 
 	"go.uber.org/fx"
 )
@@ -107,6 +107,13 @@ func TestBrowseIndexPersistsProviderDataAcrossFxRuns(t *testing.T) {
 		}
 	}
 	stop(app)
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(cache, "yapnesia", "session-index", "index.sqlite")); err != nil {
+		t.Fatalf("index is not in the yapnesia cache: %v", err)
+	}
 	if err := os.Rename(journal, filepath.Join(home, "offline.jsonl")); err != nil {
 		t.Fatal(err)
 	}

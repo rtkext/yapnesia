@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/sessionindex"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/sessionindex"
 )
 
 func seedEpisode(t testing.TB, r *sessionindex.Repository, scope entity.SessionIndexScope, id, revision string, entries ...entity.SessionEntry) {

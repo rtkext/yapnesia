@@ -15,9 +15,9 @@ import (
 	"slices"
 	"strings"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/sessionfiles"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/sessionfiles"
 )
 
 type legacyHistory struct{ path string }

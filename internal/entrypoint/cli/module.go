@@ -6,11 +6,11 @@ import (
 	"maps"
 	"slices"
 
-	"ass/internal/application"
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
-	"ass/internal/entrypoint"
-	"ass/internal/infrastructure"
+	"yapnesia/internal/application"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/entrypoint"
+	"yapnesia/internal/infrastructure"
 
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxevent"

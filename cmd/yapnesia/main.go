@@ -5,8 +5,8 @@ import (
 	"log"
 	"os"
 
-	"ass/config"
-	startup "ass/internal/entrypoint/cli"
+	"yapnesia/config"
+	startup "yapnesia/internal/entrypoint/cli"
 
 	"github.com/urfave/cli/v3"
 )

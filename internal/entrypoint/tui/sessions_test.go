@@ -1,14 +1,14 @@
 package tui
 
 import (
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
 	"context"
 	"errors"
 	"fmt"
 	"strings"
 	"testing"
 	"time"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"

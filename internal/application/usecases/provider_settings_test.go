@@ -3,9 +3,9 @@ package usecases_test
 import (
 	"testing"
 
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/settings"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/settings"
 )
 
 func TestProviderSettingsSaveValidatesManualPaths(t *testing.T) {

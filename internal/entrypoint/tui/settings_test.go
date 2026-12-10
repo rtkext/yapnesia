@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/settings"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/settings"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -21,7 +21,7 @@ import (
 func TestConfigEditsAndPersistsOrderedColumns(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	path := filepath.Join(home, ".config", "ass", "config.toml")
+	path := filepath.Join(home, ".config", "yapnesia", "config.toml")
 	m := configModel(t)
 	m.Update(tea.WindowSizeMsg{Width: 180, Height: 20})
 	enterCommand(m, "config")
@@ -59,7 +59,7 @@ func TestConfigEditsAndPersistsOrderedColumns(t *testing.T) {
 func TestConfigEditsTimeModeAndLayout(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	path := filepath.Join(home, ".config", "ass", "config.toml")
+	path := filepath.Join(home, ".config", "yapnesia", "config.toml")
 	m := configModel(t)
 	m.Update(tea.WindowSizeMsg{Width: 200, Height: 20})
 	if got := ansi.Strip(m.View().Content); !strings.Contains(got, "02-12-26 17:29") {
@@ -143,7 +143,7 @@ func TestConfigPersistsQuotaWidgetToggle(t *testing.T) {
 	pressSettingKey(m, tea.KeyEnter)
 	editSetting(m, "true")
 	m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	data, err := os.ReadFile(filepath.Join(home, ".config", "ass", "config.toml"))
+	data, err := os.ReadFile(filepath.Join(home, ".config", "yapnesia", "config.toml"))
 	if err != nil || !strings.Contains(string(data), "quota_widget = true") {
 		t.Fatalf("widget preference not persisted: %q, %v", data, err)
 	}
@@ -159,7 +159,7 @@ func TestConfigPersistsQuotaWidgetToggle(t *testing.T) {
 func TestPreviewStartsClosedAndRestoresLastChoice(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	config := filepath.Join(home, ".config", "ass", "config.toml")
+	config := filepath.Join(home, ".config", "yapnesia", "config.toml")
 	m := configModel(t)
 	if got := ansi.Strip(m.View().Content); !strings.Contains(got, "Preview off") || strings.Contains(got, "Original body") || m.cancelPreviewPoll != nil {
 		t.Fatalf("first launch should not load the preview: %q", got)

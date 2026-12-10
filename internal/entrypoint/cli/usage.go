@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/entrypoint/quotaview"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/entrypoint/quotaview"
 
 	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
@@ -24,7 +24,7 @@ func UsageCommand() *cli.Command {
 		Usage: "Print account quotas and OpenRouter billing once",
 		Action: func(ctx context.Context, cmd *cli.Command) error {
 			if cmd.Args().Present() {
-				return fmt.Errorf("unexpected argument %q; see ass usage --help", cmd.Args().First())
+				return fmt.Errorf("unexpected argument %q; see yapnesia usage --help", cmd.Args().First())
 			}
 			var adapters quotaAdapters
 			var brands agentBrands

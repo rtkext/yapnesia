@@ -20,7 +20,7 @@ type fixedLogClock struct {
 func (c fixedLogClock) Now() time.Time { return c.now }
 
 func TestAppLoggerUsesConfiguredLevelEncodingAndDestination(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "ass.log")
+	path := filepath.Join(t.TempDir(), "yapnesia.log")
 	t.Setenv("LOG_LEVEL", "warning")
 	t.Setenv("LOG_ENCODING", "json")
 	t.Setenv("LOG_TIME_ENCODING", "RFC3339Nano")

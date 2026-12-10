@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

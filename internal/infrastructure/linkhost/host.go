@@ -12,7 +12,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"ass/internal/infrastructure/sessionfiles"
+	"yapnesia/internal/infrastructure/sessionfiles"
 
 	"github.com/charmbracelet/x/ansi"
 )

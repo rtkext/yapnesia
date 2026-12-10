@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func (r *Repository) ListCatalog(ctx context.Context, scopes []entity.SessionIndexScope, limit int) ([]entity.IndexedSession, error) {

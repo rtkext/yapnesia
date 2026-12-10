@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/httpclient"
-	"ass/internal/infrastructure/sessionfiles"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/httpclient"
+	"yapnesia/internal/infrastructure/sessionfiles"
 )
 
 const (
@@ -85,7 +85,7 @@ func (c oauthCredentials) request(ctx context.Context, endpoint string) (*http.R
 	}
 	req.Header.Set("Authorization", "Bearer "+c.token)
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ass")
+	req.Header.Set("User-Agent", "yapnesia")
 	if c.account != "" {
 		req.Header.Set("ChatGPT-Account-Id", c.account)
 	}

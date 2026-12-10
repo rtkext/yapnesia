@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 // SessionCatalogIndexSource supplies metadata without requiring transcript or

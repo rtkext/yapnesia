@@ -3,7 +3,7 @@ package infrastructure
 import (
 	"strings"
 
-	"ass/config"
+	"yapnesia/config"
 
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"

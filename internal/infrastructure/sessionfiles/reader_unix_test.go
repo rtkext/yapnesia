@@ -3,13 +3,13 @@
 package sessionfiles_test
 
 import (
-	"ass/internal/infrastructure/sessionfiles"
 	"context"
 	"os"
 	"path/filepath"
 	"syscall"
 	"testing"
 	"time"
+	"yapnesia/internal/infrastructure/sessionfiles"
 )
 
 func TestReadLinesRejectsFIFOWithoutBlocking(t *testing.T) {

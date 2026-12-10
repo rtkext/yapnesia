@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
-	"ass/internal/entrypoint/quotaview"
-	widgets "ass/pkg/tui"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/entrypoint/quotaview"
+	widgets "yapnesia/pkg/tui"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"

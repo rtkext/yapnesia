@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"ass/internal/infrastructure/codex"
+	"yapnesia/internal/infrastructure/codex"
 )
 
 func TestLegacyCodexInspectionNormalizesPreambleWithoutStrippingQuotedText(t *testing.T) {

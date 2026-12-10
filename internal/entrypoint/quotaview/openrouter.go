@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"math"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 type OpenRouterReading struct {

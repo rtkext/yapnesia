@@ -17,7 +17,7 @@ static NSView *notchBackdrop;
 static CAShapeLayer *notchShape;
 static NSTimer *hoverTimer;
 static NSRect activationHit, detailsHit;
-static AssWidgetPlacement placement;
+static YapnesiaWidgetPlacement placement;
 static BOOL expanded;
 static BOOL usageMode, widgetIdle;
 static NSAttributedString *quotaText, *usageText;
@@ -50,17 +50,17 @@ static void toggleUsage(void);
 static void selectUsage(BOOL sessions);
 static void toggleStatusPopover(NSStatusBarButton *button);
 
-@interface AssStatusActions : NSObject
+@interface YapnesiaStatusActions : NSObject
 @end
-@implementation AssStatusActions
+@implementation YapnesiaStatusActions
 - (void)togglePopover:(NSStatusBarButton *)button { toggleStatusPopover(button); }
 - (void)selectMode:(NSSegmentedControl *)sender { selectUsage(sender.selectedSegment == 1); }
 @end
-static AssStatusActions *statusActions;
+static YapnesiaStatusActions *statusActions;
 
-@interface AssBadgeButton : NSButton
+@interface YapnesiaBadgeButton : NSButton
 @end
-@implementation AssBadgeButton
+@implementation YapnesiaBadgeButton
 - (BOOL)acceptsFirstMouse:(NSEvent *)event { return YES; }
 - (void)switchMode:(id)sender { toggleUsage(); }
 @end
@@ -78,7 +78,7 @@ static NSPanel *makeBadgePanel(void) {
     hit.collectionBehavior = panel.collectionBehavior;
     // Keep a hit surface without visibly changing the badge underneath it.
     hit.backgroundColor = [NSColor.blackColor colorWithAlphaComponent:0.01];
-    AssBadgeButton *button = [[[AssBadgeButton alloc] initWithFrame:hit.contentView.bounds] autorelease];
+    YapnesiaBadgeButton *button = [[[YapnesiaBadgeButton alloc] initWithFrame:hit.contentView.bounds] autorelease];
     button.transparent = YES;
     button.target = button;
     button.action = @selector(switchMode:);
@@ -176,7 +176,7 @@ static CGFloat badgeWidth(PanelWing *wing, CGFloat scale) {
     return ceil(width * scale) / scale;
 }
 
-static AssNotchLayout layoutForScreen(NSScreen *screen) {
+static YapnesiaNotchLayout layoutForScreen(NSScreen *screen) {
     NSRect frame = screen.frame;
     CGFloat safeTop = 0, leftWidth = 0, rightWidth = 0;
     if (@available(macOS 12.0, *)) {
@@ -186,7 +186,7 @@ static AssNotchLayout layoutForScreen(NSScreen *screen) {
         rightWidth = NSIsEmptyRect(right) ? 0 : NSWidth(right);
     }
     CGFloat scale = MAX(1, screen.backingScaleFactor);
-    return ass_notch_layout((AssRect){NSMinX(frame), NSMinY(frame), NSWidth(frame), NSHeight(frame)},
+    return yapnesia_notch_layout((YapnesiaRect){NSMinX(frame), NSMinY(frame), NSWidth(frame), NSHeight(frame)},
                             safeTop, leftWidth, rightWidth,
                             badgeWidth(&leftWing, scale), badgeWidth(&rightWing, scale), scale);
 }
@@ -197,22 +197,22 @@ static uint32_t displayID(NSScreen *screen) {
 
 static NSScreen *targetScreen(void) {
     NSArray<NSScreen *> *screens = NSScreen.screens;
-    AssWidgetDisplay displays[MAX(screens.count, 1)];
+    YapnesiaWidgetDisplay displays[MAX(screens.count, 1)];
     NSUInteger count = 0;
     for (NSScreen *screen in screens) {
         uint32_t identifier = displayID(screen);
         if (identifier != 0) {
-            displays[count++] = (AssWidgetDisplay){identifier, layoutForScreen(screen).notch.width > 0};
+            displays[count++] = (YapnesiaWidgetDisplay){identifier, layoutForScreen(screen).notch.width > 0};
         }
     }
-    placement = ass_widget_placement(displays, (int)count, displayID(NSScreen.mainScreen), placement);
+    placement = yapnesia_widget_placement(displays, (int)count, displayID(NSScreen.mainScreen), placement);
     for (NSScreen *screen in screens) {
         if (displayID(screen) == placement.display) return screen;
     }
     return nil;
 }
 
-static NSRect nativeRect(AssRect r) {
+static NSRect nativeRect(YapnesiaRect r) {
     return NSMakeRect(r.x, r.y, r.width, r.height);
 }
 
@@ -248,7 +248,7 @@ static NSRect detailsBelow(NSRect header, NSRect screen, CGFloat visibleBottom) 
     return NSMakeRect(x, NSMinY(header) - height, width, height);
 }
 
-static void layoutBackdrop(NSRect frame, NSRect header, AssNotchLayout layout, CGFloat scale) {
+static void layoutBackdrop(NSRect frame, NSRect header, YapnesiaNotchLayout layout, CGFloat scale) {
     BOOL open = !NSIsEmptyRect(detailsHit);
     BOOL hasLeft = layout.left.width > 0;
     BOOL hasRight = layout.right.width > 0;
@@ -290,7 +290,7 @@ static void updateHover(NSPoint point) {
                 (expanded && notchShape.path != NULL && CGPathContainsPoint(notchShape.path, NULL, local, false));
     if (next != expanded) {
         expanded = next;
-        if (expanded && !usageMode) ass_expand_quota();
+        if (expanded && !usageMode) yapnesia_expand_quota();
         placePanel();
     }
 }
@@ -319,7 +319,7 @@ static void placePanel(void) {
         return;
     }
 
-    AssNotchLayout layout = layoutForScreen(screen);
+    YapnesiaNotchLayout layout = layoutForScreen(screen);
     CGFloat scale = MAX(1, screen.backingScaleFactor);
     NSRect available = screen.frame;
     NSRect left = nativeRect(layout.left), right = nativeRect(layout.right);
@@ -362,10 +362,10 @@ static void placePanel(void) {
     }
 }
 
-static NSArray<NSDictionary *> *decodeDetails(const AssQuotaDetail *details, NSUInteger count) {
+static NSArray<NSDictionary *> *decodeDetails(const YapnesiaQuotaDetail *details, NSUInteger count) {
     NSMutableArray *rows = [NSMutableArray arrayWithCapacity:count];
     for (NSUInteger i = 0; i < count; i++) {
-        AssQuotaDetail row = details[i];
+        YapnesiaQuotaDetail row = details[i];
         [rows addObject:@{@"group": [NSString stringWithUTF8String:row.group] ?: @"",
                           @"period": [NSString stringWithUTF8String:row.period] ?: @"",
                           @"reset": [NSString stringWithUTF8String:row.reset] ?: @"",
@@ -466,13 +466,13 @@ static void toggleStatusPopover(NSStatusBarButton *button) {
     }
     layoutStatusDetails(button);
     [statusPopover showRelativeToRect:button.bounds ofView:button preferredEdge:NSRectEdgeMinY];
-    if (usageMode) ass_refresh_sessions();
-    else ass_expand_quota();
+    if (usageMode) yapnesia_refresh_sessions();
+    else yapnesia_expand_quota();
 }
 
 static void updateStatusItem(void) {
     if (statusItem == nil) {
-        if (statusActions == nil) statusActions = [[AssStatusActions alloc] init];
+        if (statusActions == nil) statusActions = [[YapnesiaStatusActions alloc] init];
         statusItem = [[NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength] retain];
         statusItem.visible = YES;
         statusItem.button.target = statusActions;
@@ -601,8 +601,8 @@ static void renderMode(void) {
 static void selectUsage(BOOL sessions) {
     if (usageMode == sessions) return;
     usageMode = sessions;
-    if (usageMode) ass_refresh_sessions();
-    else ass_expand_quota();
+    if (usageMode) yapnesia_refresh_sessions();
+    else yapnesia_expand_quota();
     renderMode();
 }
 
@@ -617,7 +617,7 @@ static void updateQuotaBadge(NSUInteger i, NSString *mark, NSString *period, dou
     quotaBadges[i] = (QuotaBadge){[mark copy], [period copy], remaining, stale, activityOnly};
 }
 
-int ass_quota_panel_prepare(void) {
+int yapnesia_quota_panel_prepare(void) {
     @autoreleasepool {
         NSApplication *app = [NSApplication sharedApplication];
         if (NSScreen.screens.count == 0 || ![app setActivationPolicy:NSApplicationActivationPolicyAccessory]) return 0;
@@ -626,7 +626,7 @@ int ass_quota_panel_prepare(void) {
     }
 }
 
-void ass_quota_panel_register_brand(const char *mark, const char *name, const char *logoSVG) {
+void yapnesia_quota_panel_register_brand(const char *mark, const char *name, const char *logoSVG) {
     @autoreleasepool {
         NSString *key = [NSString stringWithUTF8String:mark];
         NSString *title = [NSString stringWithUTF8String:name];
@@ -641,7 +641,7 @@ void ass_quota_panel_register_brand(const char *mark, const char *name, const ch
     }
 }
 
-void ass_quota_panel_run(void) {
+void yapnesia_quota_panel_run(void) {
     @autoreleasepool {
         panel = [[NSPanel alloc] initWithContentRect:NSZeroRect
                                           styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
@@ -691,7 +691,7 @@ void ass_quota_panel_run(void) {
         [statusActions release];
         statusActions = nil;
         usageMode = widgetIdle = NO;
-        placement = (AssWidgetPlacement){0};
+        placement = (YapnesiaWidgetPlacement){0};
         for (NSUInteger i = 0; i < 2; i++) {
             [badgePanels[i] close];
             [badgePanels[i] release];
@@ -716,9 +716,9 @@ void ass_quota_panel_run(void) {
     }
 }
 
-void ass_quota_panel_update(AssQuotaWing left, AssQuotaWing right,
-                            const AssQuotaSection *sections, int count,
-                            const AssQuotaDetail *details, const char *budget, int idle) {
+void yapnesia_quota_panel_update(YapnesiaQuotaWing left, YapnesiaQuotaWing right,
+                            const YapnesiaQuotaSection *sections, int count,
+                            const YapnesiaQuotaDetail *details, const char *budget, int idle) {
     @autoreleasepool {
         NSString *leftMark = [NSString stringWithUTF8String:left.mark] ?: @"";
         NSString *leftPeriod = [NSString stringWithUTF8String:left.period] ?: @"";
@@ -727,7 +727,7 @@ void ass_quota_panel_update(AssQuotaWing left, AssQuotaWing right,
         // Copy the quota sections before dispatch; Go frees the strings on return.
         NSMutableArray<NSDictionary *> *overview = [NSMutableArray arrayWithCapacity:count];
         for (int i = 0; i < count; i++) {
-            AssQuotaSection section = sections[i];
+            YapnesiaQuotaSection section = sections[i];
             [overview addObject:@{@"mark": [NSString stringWithUTF8String:section.mark] ?: @"",
                                   @"credits": [NSString stringWithUTF8String:section.resetCredits] ?: @"",
                                   @"stale": @(section.stale),
@@ -763,8 +763,8 @@ void ass_quota_panel_update(AssQuotaWing left, AssQuotaWing right,
     }
 }
 
-void ass_quota_panel_update_usage(const AssSessionRate *rows, int count,
-                                  const AssUsageTotal *totals, int providerCount, int failed) {
+void yapnesia_quota_panel_update_usage(const YapnesiaSessionRate *rows, int count,
+                                  const YapnesiaUsageTotal *totals, int providerCount, int failed) {
     @autoreleasepool {
         NSMutableArray<NSDictionary *> *entries = [NSMutableArray arrayWithCapacity:count];
         for (int i = 0; i < count; i++) {
@@ -814,7 +814,7 @@ void ass_quota_panel_update_usage(const AssSessionRate *rows, int count,
     }
 }
 
-void ass_quota_panel_stop(void) {
+void yapnesia_quota_panel_stop(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [NSApp stop:nil];
         // stop: takes effect after the next AppKit event.

@@ -1,4 +1,4 @@
-"""Offline evaluation runner for TestBekkoSemanticIndex; never used by ass."""
+"""Offline evaluation runner for TestBekkoSemanticIndex; never used by yapnesia."""
 
 import hashlib
 import json

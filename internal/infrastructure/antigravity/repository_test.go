@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 const (

@@ -1,11 +1,11 @@
 package codex
 
 import (
-	"ass/internal/application/ports"
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+	"yapnesia/internal/application/ports"
 )
 
 func TestInspectSessionMovedAfterCatalog(t *testing.T) {

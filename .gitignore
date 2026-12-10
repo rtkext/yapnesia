@@ -40,6 +40,8 @@ go.work.sum
 vendor/
 
 # Binaries
+/yapnesia
+# Legacy build artifact.
 /ass
 /generate-env
 

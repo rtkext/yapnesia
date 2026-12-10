@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 
 	"go.uber.org/fx"
 )

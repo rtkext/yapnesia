@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 func writeLegacyRecord(t *testing.T, root, name, body string) {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func ResetCreditsLine(credits *entity.QuotaResetCredits, now time.Time) string {

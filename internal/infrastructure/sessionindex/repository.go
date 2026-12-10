@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"

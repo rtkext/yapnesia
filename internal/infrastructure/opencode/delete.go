@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"regexp"
 
-	"ass/internal/application/ports"
-	"ass/internal/infrastructure/providerconfig"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/infrastructure/providerconfig"
 )
 
 var (

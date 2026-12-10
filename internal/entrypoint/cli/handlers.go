@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	"ass/internal/entrypoint/tui"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/entrypoint/tui"
 
 	"github.com/urfave/cli/v3"
 	"go.uber.org/fx"
@@ -26,7 +26,7 @@ func RunCommand() *cli.Command {
 
 func RunTUI(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Args().Present() {
-		return fmt.Errorf("unexpected argument %q; see ass --help", cmd.Args().First())
+		return fmt.Errorf("unexpected argument %q; see yapnesia --help", cmd.Args().First())
 	}
 	launch, err := browseSessions(ctx)
 	if err != nil || launch == nil {

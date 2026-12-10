@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/openrouter"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/openrouter"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -136,7 +136,7 @@ func openRouterConfigFixture(t *testing.T) (*model, string) {
 	m.quota.fundsReader = reader
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 	enterCommand(m, "config")
-	return m, filepath.Join(home, ".config", "ass", "openrouter.key")
+	return m, filepath.Join(home, ".config", "yapnesia", "openrouter.key")
 }
 
 func assertKeySettingsView(t *testing.T, m *model, present, absent string) {

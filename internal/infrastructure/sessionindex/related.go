@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 var _ ports.SessionRelatedRepository = (*Repository)(nil)

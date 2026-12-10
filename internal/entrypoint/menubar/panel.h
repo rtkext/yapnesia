@@ -2,54 +2,54 @@
 
 typedef struct {
     double x, y, width, height;
-} AssRect;
+} YapnesiaRect;
 
 typedef struct {
-    AssRect notch, left, right;
-} AssNotchLayout;
+    YapnesiaRect notch, left, right;
+} YapnesiaNotchLayout;
 
 typedef struct {
     uint32_t id;
     int notched;
-} AssWidgetDisplay;
+} YapnesiaWidgetDisplay;
 
 typedef struct {
     uint32_t display, restore;
     int notched;
-} AssWidgetPlacement;
+} YapnesiaWidgetPlacement;
 
 typedef struct {
     const char *group, *period, *reset;
     double remaining;
     int known;
-} AssQuotaDetail;
+} YapnesiaQuotaDetail;
 
 typedef struct {
     const char *mark, *resetCredits;
     int start, count, stale;
-} AssQuotaSection;
+} YapnesiaQuotaSection;
 
 typedef struct {
     const char *mark, *period;
     double remaining;
     int stale, activityOnly;
-} AssQuotaWing;
+} YapnesiaQuotaWing;
 
 typedef struct {
     const char *mark, *title, *number;
     double fill;
-} AssSessionRate;
+} YapnesiaSessionRate;
 
 typedef struct {
     const char *mark, *number;
-} AssUsageTotal;
+} YapnesiaUsageTotal;
 
-int ass_quota_panel_prepare(void);
-void ass_quota_panel_register_brand(const char *mark, const char *name, const char *logoSVG);
-void ass_quota_panel_run(void);
-void ass_quota_panel_update(AssQuotaWing left, AssQuotaWing right,
-                            const AssQuotaSection *sections, int count,
-                            const AssQuotaDetail *details, const char *budget, int idle);
-void ass_quota_panel_update_usage(const AssSessionRate *rows, int count,
-                                  const AssUsageTotal *totals, int providerCount, int failed);
-void ass_quota_panel_stop(void);
+int yapnesia_quota_panel_prepare(void);
+void yapnesia_quota_panel_register_brand(const char *mark, const char *name, const char *logoSVG);
+void yapnesia_quota_panel_run(void);
+void yapnesia_quota_panel_update(YapnesiaQuotaWing left, YapnesiaQuotaWing right,
+                            const YapnesiaQuotaSection *sections, int count,
+                            const YapnesiaQuotaDetail *details, const char *budget, int idle);
+void yapnesia_quota_panel_update_usage(const YapnesiaSessionRate *rows, int count,
+                                  const YapnesiaUsageTotal *totals, int providerCount, int failed);
+void yapnesia_quota_panel_stop(void);

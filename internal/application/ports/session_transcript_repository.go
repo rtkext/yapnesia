@@ -3,7 +3,7 @@ package ports
 import (
 	"context"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 // SessionTranscriptRepository scans selected transcripts and may return matches with a partial error.

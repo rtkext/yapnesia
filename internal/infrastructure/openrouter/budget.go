@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/httpclient"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/httpclient"
 )
 
 const (

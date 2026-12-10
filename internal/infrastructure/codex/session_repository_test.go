@@ -1,9 +1,6 @@
 package codex_test
 
 import (
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/codex"
 	"context"
 	"errors"
 	"fmt"
@@ -13,6 +10,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/codex"
 )
 
 const conversation = `{"type":"turn_context","payload":{"model":"gpt-5.6"}}

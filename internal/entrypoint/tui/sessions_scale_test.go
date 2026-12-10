@@ -7,9 +7,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/settings"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/settings"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"

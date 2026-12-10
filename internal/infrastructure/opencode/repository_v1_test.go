@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/providerconfig"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/providerconfig"
 )
 
 func TestV1RepositoryReadsSearchesAndRefreshesNormalizedTranscript(t *testing.T) {

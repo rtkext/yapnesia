@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 func put(t testing.TB, home, name, data string) {

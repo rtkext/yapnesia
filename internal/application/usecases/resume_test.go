@@ -3,7 +3,7 @@ package usecases
 import (
 	"testing"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func TestResumeShellQuotesDirectoryAndEveryArgument(t *testing.T) {

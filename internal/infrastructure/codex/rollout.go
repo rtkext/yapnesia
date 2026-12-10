@@ -1,7 +1,6 @@
 package codex
 
 import (
-	"ass/internal/domain/entity"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -9,6 +8,7 @@ import (
 	"io"
 	"strings"
 	"time"
+	"yapnesia/internal/domain/entity"
 )
 
 type rolloutRecord struct {

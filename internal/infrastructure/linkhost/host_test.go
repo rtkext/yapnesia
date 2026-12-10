@@ -8,7 +8,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"ass/internal/infrastructure/linkhost"
+	"yapnesia/internal/infrastructure/linkhost"
 )
 
 func TestReadTextBoundsPreviewAndRejectsBinaryAndNonregularTargets(t *testing.T) {
@@ -72,8 +72,8 @@ func TestOpenWebPassesSingleURLArgumentToDefaultBrowserLauncher(t *testing.T) {
 	dir := t.TempDir()
 	dest := filepath.Join(dir, "arguments")
 	t.Setenv("PATH", dir)
-	t.Setenv("ASS_TEST_BROWSER_ARGS", dest)
-	if err := os.WriteFile(filepath.Join(dir, launcher), []byte("#!/bin/sh\nprintf '%s\\n' \"$#\" \"$@\" > \"$ASS_TEST_BROWSER_ARGS\"\n"), 0o700); err != nil {
+	t.Setenv("YAPNESIA_TEST_BROWSER_ARGS", dest)
+	if err := os.WriteFile(filepath.Join(dir, launcher), []byte("#!/bin/sh\nprintf '%s\\n' \"$#\" \"$@\" > \"$YAPNESIA_TEST_BROWSER_ARGS\"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	const url = "https://example.test/path?x=1&y=$HOME"

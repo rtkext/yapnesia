@@ -12,8 +12,8 @@ import (
 	"runtime"
 	"strings"
 
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/sessionfiles"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/sessionfiles"
 )
 
 type catalog struct {
@@ -54,7 +54,7 @@ func openStore(ctx context.Context, home string) (*catalog, error) {
 	if err != nil || info == nil {
 		return nil, err
 	}
-	c.dir, err = os.MkdirTemp("", "ass-antigravity-")
+	c.dir, err = os.MkdirTemp("", "yapnesia-antigravity-")
 	if err != nil {
 		return nil, err
 	}

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/sessionfiles"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/sessionfiles"
 )
 
 type tokenRollout struct {

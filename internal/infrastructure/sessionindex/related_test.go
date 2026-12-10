@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/sessionindex"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/sessionindex"
 )
 
 type relatedCatalogScope struct{ scope entity.SessionIndexScope }

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
 
 	"go.uber.org/fx"
 )
@@ -127,7 +127,7 @@ func seedOpenCodeResumeDB(t *testing.T, path string) {
 func TestPrepareResumeRequiresDirectoryAndExecutable(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("PATH", dir)
-	command := entity.ResumeCommand{Dir: filepath.Join(dir, "missing"), Executable: "ass-missing-cli"}
+	command := entity.ResumeCommand{Dir: filepath.Join(dir, "missing"), Executable: "yapnesia-missing-cli"}
 	if launch, err := prepareResume(t.Context(), command); launch != nil || !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("missing project should prevent handoff: %v", err)
 	}
@@ -135,7 +135,7 @@ func TestPrepareResumeRequiresDirectoryAndExecutable(t *testing.T) {
 	if launch, err := prepareResume(t.Context(), command); launch != nil || !errors.Is(err, exec.ErrNotFound) {
 		t.Fatalf("missing executable should prevent handoff: %v", err)
 	}
-	command.Executable = filepath.Join(dir, "ass-missing-cli")
+	command.Executable = filepath.Join(dir, "yapnesia-missing-cli")
 	if launch, err := prepareResume(t.Context(), command); launch != nil || !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("missing executable at an explicit path should prevent handoff: %v", err)
 	}

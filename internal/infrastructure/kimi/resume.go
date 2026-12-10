@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func (r *SessionRepository) ResumeCommand(id string) (entity.ResumeCommand, error) {

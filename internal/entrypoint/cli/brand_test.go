@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 
 	"go.uber.org/fx"
 )

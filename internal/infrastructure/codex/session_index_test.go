@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/codex"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/codex"
 
 	"github.com/klauspost/compress/zstd"
 )

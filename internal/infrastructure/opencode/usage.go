@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func (r *SessionRepository) LastPromptAt(ctx context.Context) time.Time {

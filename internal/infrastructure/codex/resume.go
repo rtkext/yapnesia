@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 
 	"github.com/google/uuid"
 )

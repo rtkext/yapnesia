@@ -4,9 +4,9 @@ import (
 	"errors"
 	"strings"
 
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	widgets "ass/pkg/tui"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	widgets "yapnesia/pkg/tui"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"

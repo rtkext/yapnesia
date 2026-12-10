@@ -3,7 +3,7 @@ package transcript
 import (
 	"strings"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 // MessageText returns visible text from an already normalized transcript entry.

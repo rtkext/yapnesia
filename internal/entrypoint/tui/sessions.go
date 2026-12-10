@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/application/ports"
-	transcripttext "ass/internal/application/transcript"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	transcripttext "yapnesia/internal/application/transcript"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
 
-	widgets "ass/pkg/tui"
+	widgets "yapnesia/pkg/tui"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"

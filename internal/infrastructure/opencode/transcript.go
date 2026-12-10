@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/sessionfiles"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/sessionfiles"
 )
 
 const inlineTranscript = "SELECT type,time_created,data,'','' FROM session_message WHERE session_id=? AND type IN ('user','assistant') ORDER BY seq"

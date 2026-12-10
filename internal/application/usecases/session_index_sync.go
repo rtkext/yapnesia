@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"slices"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 const sessionIndexBatchSize = 16

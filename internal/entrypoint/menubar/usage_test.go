@@ -3,7 +3,7 @@ package menubar
 import (
 	"testing"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func TestSessionRateRowsRankMeasuredSessionsAndScaleTheBars(t *testing.T) {

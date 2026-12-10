@@ -3,8 +3,8 @@ package usecases
 import (
 	"context"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 // Related reads one hop of relationships without synchronizing provider history.

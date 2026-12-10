@@ -1,9 +1,9 @@
 package ports
 
 import (
-	"ass/internal/domain/entity"
 	"context"
 	"errors"
+	"yapnesia/internal/domain/entity"
 )
 
 var ErrSessionNotFound = errors.New("session not found")

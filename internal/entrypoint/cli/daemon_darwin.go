@@ -9,10 +9,10 @@ import (
 	"os/signal"
 	"syscall"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	"ass/internal/entrypoint/menubar"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/entrypoint/menubar"
 
 	"github.com/urfave/cli/v3"
 	"go.uber.org/fx"

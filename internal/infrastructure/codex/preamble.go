@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	"ass/internal/infrastructure/sessionfiles"
+	"yapnesia/internal/infrastructure/sessionfiles"
 )
 
 func withoutCodexPreamble(body string) string {

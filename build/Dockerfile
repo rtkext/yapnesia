@@ -8,12 +8,12 @@ RUN go mod download
 
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o ./ass ./cmd/ass/main.go
-RUN chmod +x ./ass
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o ./yapnesia ./cmd/yapnesia
+RUN chmod +x ./yapnesia
 
-RUN addgroup ass &&  \
-    adduser --ingroup ass --uid 19998 --shell /bin/false ass &&  \
-    cat /etc/passwd | grep ass > /etc/passwd_ass
+RUN addgroup yapnesia &&  \
+    adduser --ingroup yapnesia --uid 19998 --shell /bin/false yapnesia &&  \
+    grep '^yapnesia:' /etc/passwd > /etc/passwd_yapnesia
 
 FROM scratch
 
@@ -21,11 +21,11 @@ FROM scratch
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=builder --chown=19998:19998 /tmp/ /tmp/
 
-COPY --from=builder /etc/passwd_ass /etc/passwd
-COPY --from=builder /app/ass /bin/ass
+COPY --from=builder /etc/passwd_yapnesia /etc/passwd
+COPY --from=builder /app/yapnesia /bin/yapnesia
 
 ENV HOME=/tmp
 
-USER ass
+USER yapnesia
 
-CMD ["/bin/ass"]
+CMD ["/bin/yapnesia"]

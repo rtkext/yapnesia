@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 var ErrAmbiguousRelatedSession = errors.New("selected session ID exists in multiple configured stores")

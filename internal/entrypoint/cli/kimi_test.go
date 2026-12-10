@@ -6,10 +6,10 @@ import (
 	"slices"
 	"testing"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
 	"go.uber.org/fx"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
 )
 
 func TestKimiHistoryAndQuotaWiringWithoutCredentials(t *testing.T) {

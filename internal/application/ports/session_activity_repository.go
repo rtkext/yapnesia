@@ -1,9 +1,9 @@
 package ports
 
 import (
-	"ass/internal/domain/entity"
 	"context"
 	"time"
+	"yapnesia/internal/domain/entity"
 )
 
 // SessionActivityRepository reports prompt activity without reading transcripts.

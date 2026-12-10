@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
 )
 
 func testMark(source entity.SessionSource) string { return string(source) }

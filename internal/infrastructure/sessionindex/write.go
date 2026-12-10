@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 func (r *Repository) ApplyCatalogBatch(ctx context.Context, scope entity.SessionIndexScope, expected ports.SessionIndexCheckpoint, batch entity.SessionIndexBatch[entity.IndexedSession]) error {

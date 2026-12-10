@@ -4,29 +4,29 @@ help: ## Show this help message
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
 
 build-binary: ## Build the application binary
-	@echo "Building ass..."
+	@echo "Building yapnesia..."
 	go build \
 		-ldflags="-w -s" \
 		-trimpath \
-		-o ass \
-		./cmd/ass/main.go
-	@echo "Build complete: ./ass"
+		-o yapnesia \
+		./cmd/yapnesia
+	@echo "Build complete: ./yapnesia"
 
 run: ## Run the application locally
-	@echo "Starting ass..."
-	@go run ./cmd/ass
+	@echo "Starting yapnesia..."
+	@go run ./cmd/yapnesia
 
 daemon: ## Run daemon mode
 	@echo "Starting daemon"
-	@go run ./cmd/ass daemon
+	@go run ./cmd/yapnesia daemon
 test: ## Run tests
 	@echo "Running tests..."
 	@go test -v ./...
 
 test-terminal: ## Test the CLI in a headless POSIX terminal (requires Python 3)
-	@set -eu; bin=$$(mktemp "$${TMPDIR:-/tmp}/ass-pty.XXXXXX"); \
+	@set -eu; bin=$$(mktemp "$${TMPDIR:-/tmp}/yapnesia-pty.XXXXXX"); \
 		trap 'unlink "$$bin"' EXIT; \
-		go build -mod=readonly -o "$$bin" ./cmd/ass; \
+		go build -mod=readonly -o "$$bin" ./cmd/yapnesia; \
 		python3 scripts/test_terminal.py "$$bin"
 
 test-bekko: ## Compare the local Bekko INT8 64d and 128d exports (opt-in)
@@ -57,7 +57,7 @@ test-cover: ## Run tests with coverage
 
 clean: ## Clean build artifacts
 	@echo "Cleaning..."
-	@rm -f ass coverage.out coverage.html
+	@rm -f yapnesia coverage.out coverage.html
 	@echo "Clean complete"
 
 build: ## Build Docker images
@@ -100,18 +100,18 @@ pure-all: ## Recreate clean containers (purge, rebuild, up)
 ##@ CLI
 
 cli-help: ## Show CLI help
-	@go run cmd/ass/main.go --help
+	@go run ./cmd/yapnesia --help
 
 generate-env: ## Generate .env.example from config struct
 	@echo "Generating .env.example..."
-	@go run cmd/ass/main.go generate-env
+	@go run ./cmd/yapnesia generate-env
 	@echo ".env.example generated successfully"
 
 env-docs: ## Show environment variables documentation
-	@go run cmd/ass/main.go env-docs
+	@go run ./cmd/yapnesia env-docs
 
 env-docs-md: ## Generate Markdown documentation for environment variables
-	@go run cmd/ass/main.go env-docs-md
+	@go run ./cmd/yapnesia env-docs-md
 docs: env-docs-md ## Generate all documentation (env docs)
 
 deps: ## Download dependencies

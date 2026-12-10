@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"log"
 
-	"ass/config"
+	"yapnesia/config"
 )
 
 func main() {

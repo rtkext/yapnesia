@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 // Scope gives a configured provider store a stable identity without exposing its path.

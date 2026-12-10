@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/httpclient"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/httpclient"
 
 	"github.com/BurntSushi/toml"
 )
@@ -194,7 +194,7 @@ func (r *QuotaRepository) fetch(ctx context.Context, cred quotaCredential) (enti
 	}
 	req.Header.Set("Authorization", "Bearer "+cred.token)
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "ass")
+	req.Header.Set("User-Agent", "yapnesia")
 	res, err := r.client.Do(req)
 	if err != nil {
 		return entity.QuotaSnapshot{}, err

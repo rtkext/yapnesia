@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/transcript"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/transcript"
+	"yapnesia/internal/domain/entity"
 )
 
 var ErrSessionIndexIncomplete = errors.New("session index is still building")

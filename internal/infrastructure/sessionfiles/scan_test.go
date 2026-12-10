@@ -1,7 +1,6 @@
 package sessionfiles_test
 
 import (
-	"ass/internal/infrastructure/sessionfiles"
 	"context"
 	"errors"
 	"fmt"
@@ -13,6 +12,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"yapnesia/internal/infrastructure/sessionfiles"
 )
 
 func TestScanBoundsConcurrencyAndVisitsMatchesOnce(t *testing.T) {

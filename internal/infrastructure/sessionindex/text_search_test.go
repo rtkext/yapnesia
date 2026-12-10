@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/transcript"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/sessionindex"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/transcript"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/sessionindex"
 )
 
 type countedTextStore struct {

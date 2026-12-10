@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"ass/internal/application/usecases"
-	widgets "ass/pkg/tui"
+	"yapnesia/internal/application/usecases"
+	widgets "yapnesia/pkg/tui"
 
 	tea "charm.land/bubbletea/v2"
 )

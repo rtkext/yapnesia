@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 func (r *SessionRepository) ResumeCommand(id string) (entity.ResumeCommand, error) {

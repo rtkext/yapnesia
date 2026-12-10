@@ -1,12 +1,12 @@
 package usecases_test
 
 import (
-	"ass/internal/application/ports"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
 	"context"
 	"errors"
 	"testing"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
 )
 
 type history struct {

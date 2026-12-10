@@ -1,13 +1,13 @@
 package application_test
 
 import (
-	"ass/internal/application"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure"
 	"os"
 	"path/filepath"
 	"testing"
+	"yapnesia/internal/application"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure"
 
 	"go.uber.org/fx"
 )

@@ -11,8 +11,8 @@ import (
 	"math"
 	"os"
 
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/indexfeed"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/indexfeed"
 )
 
 func (r *SessionRepository) IndexScope() entity.SessionIndexScope {

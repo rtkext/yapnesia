@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 type TokenUsageRepository interface {

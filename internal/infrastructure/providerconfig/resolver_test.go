@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func TestUnreadableStartupSettingsDoNotSelectAnotherStore(t *testing.T) {

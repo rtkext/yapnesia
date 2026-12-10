@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 type SettingsUseCase struct{ repository ports.SettingsRepository }

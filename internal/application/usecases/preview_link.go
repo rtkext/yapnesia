@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode"
 
-	"ass/internal/application/ports"
+	"yapnesia/internal/application/ports"
 )
 
 // LinkedFile is empty when a web link was opened instead of a file.

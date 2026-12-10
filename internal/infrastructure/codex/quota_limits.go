@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 type quotaWindowInput struct {

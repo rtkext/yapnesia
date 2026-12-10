@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 const sessionUsageWindow = 5 * time.Minute

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"ass/config"
+	"yapnesia/config"
 
 	"github.com/urfave/cli/v3"
 )

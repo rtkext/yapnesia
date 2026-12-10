@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 type quotaRPCWindow struct {
@@ -60,7 +60,7 @@ func readAppServerQuota(ctx context.Context, executable, home string) (entity.Qu
 }
 
 const (
-	appServerInitialize  = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"ass","version":"0.1.0"}}}` + "\n"
+	appServerInitialize  = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"yapnesia","version":"0.1.0"}}}` + "\n"
 	appServerInitialized = `{"jsonrpc":"2.0","method":"initialized"}` + "\n"
 )
 

@@ -1,10 +1,10 @@
 package tui
 
 import (
-	"ass/internal/domain/entity"
 	"fmt"
 	"slices"
 	"strings"
+	"yapnesia/internal/domain/entity"
 )
 
 type sessionListRow struct {

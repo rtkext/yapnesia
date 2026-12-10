@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 func (r *Repository) DeleteSession(ctx context.Context, id string) error {

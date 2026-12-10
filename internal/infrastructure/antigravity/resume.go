@@ -3,7 +3,7 @@ package antigravity
 import (
 	"errors"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func (r *Repository) ResumeCommand(id string) (entity.ResumeCommand, error) {

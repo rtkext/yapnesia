@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
-	widgets "ass/pkg/tui"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
+	widgets "yapnesia/pkg/tui"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"

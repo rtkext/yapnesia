@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 func readKimiIndexPass[T any](t *testing.T, read func(context.Context, entity.SessionIndexCursor, int) (entity.SessionIndexBatch[T], error)) []T {

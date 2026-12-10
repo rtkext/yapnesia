@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
 )
 
 const promptActivityWindow = 15 * time.Minute

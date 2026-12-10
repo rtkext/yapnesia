@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/domain/entity"
-	"ass/internal/entrypoint/quotaview"
-	widgets "ass/pkg/tui"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/entrypoint/quotaview"
+	widgets "yapnesia/pkg/tui"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"

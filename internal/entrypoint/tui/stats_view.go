@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	widgets "ass/pkg/tui"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	widgets "yapnesia/pkg/tui"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"

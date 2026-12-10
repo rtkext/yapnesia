@@ -1,7 +1,6 @@
 package codex
 
 import (
-	"ass/internal/infrastructure/sessionfiles"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -11,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"yapnesia/internal/infrastructure/sessionfiles"
 )
 
 // shortcut: descriptions past 128 KiB are skipped; use indexed titles if this is common.

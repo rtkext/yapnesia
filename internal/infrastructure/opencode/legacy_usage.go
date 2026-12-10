@@ -10,7 +10,7 @@ import (
 	"slices"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 )
 
 func (l legacyHistory) lastPromptAt(ctx context.Context) time.Time {

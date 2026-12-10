@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/httpclient"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/httpclient"
 )
 
 const resetCreditsEndpoint = "https://chatgpt.com/backend-api/wham/rate-limit-reset-credits"

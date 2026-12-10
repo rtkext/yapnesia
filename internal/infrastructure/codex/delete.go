@@ -15,9 +15,9 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/application/ports"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/sessionfiles"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/sessionfiles"
 
 	"github.com/BurntSushi/toml"
 	"github.com/google/uuid"
@@ -172,7 +172,7 @@ func deleteAppServerThread(ctx context.Context, executable, home, id string) err
 	cmd.Env = append(os.Environ(), "CODEX_INTERNAL_APP_SERVER_REMOTE_CONTROL_DISABLED=1")
 	return withAppServer(ctx, cmd, home, func(stdin io.Writer, scanner *bufio.Scanner) error {
 		// Use explicit gateway OAuth so startup cannot initiate browser authorization.
-		const initialize = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"ass","version":"0.1.0"},"capabilities":{"explicitGatewayOauth":true}}}` + "\n"
+		const initialize = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"yapnesia","version":"0.1.0"},"capabilities":{"explicitGatewayOauth":true}}}` + "\n"
 		if _, err := io.WriteString(stdin, initialize); err != nil {
 			return errors.New("Codex app-server did not initialize")
 		}

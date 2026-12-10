@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"ass/internal/application/ports"
+	"yapnesia/internal/application/ports"
 )
 
 const deleteTestID = "019ae12f-3039-7520-8000-31265b4c2460"

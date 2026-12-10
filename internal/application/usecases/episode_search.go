@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/transcript"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/transcript"
+	"yapnesia/internal/domain/entity"
 )
 
 var errEpisodeSearchUnavailable = errors.New("episode search index is unavailable")

@@ -6,8 +6,8 @@ import (
 	"errors"
 	"strings"
 
-	"ass/internal/application/transcript"
-	"ass/internal/domain/entity"
+	"yapnesia/internal/application/transcript"
+	"yapnesia/internal/domain/entity"
 )
 
 const episodeIndexVersion = 1

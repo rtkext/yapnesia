@@ -6,8 +6,8 @@ import (
 	"errors"
 	"strings"
 
-	"ass/internal/domain/entity"
-	widgets "ass/pkg/tui"
+	"yapnesia/internal/domain/entity"
+	widgets "yapnesia/pkg/tui"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"

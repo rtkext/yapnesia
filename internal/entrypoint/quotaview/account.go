@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"ass/internal/domain/entity"
+	"yapnesia/internal/domain/entity"
 
 	"charm.land/lipgloss/v2"
 )

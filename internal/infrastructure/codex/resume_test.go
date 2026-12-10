@@ -7,10 +7,10 @@ import (
 	"slices"
 	"testing"
 
-	"ass/internal/application/ports"
-	"ass/internal/application/usecases"
-	"ass/internal/domain/entity"
-	"ass/internal/infrastructure/providerconfig"
+	"yapnesia/internal/application/ports"
+	"yapnesia/internal/application/usecases"
+	"yapnesia/internal/domain/entity"
+	"yapnesia/internal/infrastructure/providerconfig"
 )
 
 const resumeID = "01841f2e-7ea5-7cff-a126-d75f8c99bbfb"
