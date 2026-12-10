@@ -9,6 +9,6 @@
 
 Define `ports.Cmd` for providers to build the resume command for a session, and register adapters through Fx. The resume use case resolves the adapter by session source; the TUI and CLI entrypoint do not choose provider commands. Codex uses `codex resume <id>`, Kimi Code uses `kimi --session <id>`, and OpenCode uses `opencode --session <id>`.
 
-Pass the executable, arguments, and working directory as structured values. Run them directly, with no shell evaluation. A Bubble Tea suspend-and-resume action would leave the browser running, so hand off only after it has quit and restored the terminal. Use the existing popup renderer and clipboard command.
+Pass the executable, arguments, and working directory as structured values. Run them directly, with no shell evaluation. A Bubble Tea suspend-and-resume action would leave the browser running, so hand off only after it has quit and restored the terminal. Use the existing popup renderer and clipboard command. Preserve explicit provider storage locations across the directory change; OpenCode uses its private server when using an explicit data directory or database.
 
-Missing metadata, unsupported providers, and records the provider cannot resume produce a visible explanation. In particular, do not pass Kimi Code's synthetic subagent ID to the CLI or silently substitute the parent session.
+Resuming and copying commands are available only for main sessions. The use case rejects subagent sessions for every provider, even if the parent is unknown. Show an explanation without offering either action or substituting the parent. Close an open selector if the catalog loses its session, changes its project directory, or reclassifies it.

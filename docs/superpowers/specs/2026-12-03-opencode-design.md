@@ -1,0 +1,7 @@
+# OpenCode sessions
+
+Add OpenCode v2 as an offline session source. Resolve the SQLite file from OPENCODE_DB or XDG_DATA_HOME; do not start its CLI or read its credential tables. Use read-only, cancellable queries over the live SQLite database, including WAL. Support v2 messages with inline content (verified in 2.0.19) and the newer split assistant parts. Do not migrate data or guess the v1 formats.
+
+Expose metadata, parent references, preview and transcript search through the existing application ports. Normalize once: display human/assistant text and tool calls and results, not system, synthetic or reasoning records. Use the same stream for inspection and search. For Alt mode, count newly completed assistant requests in the shared five-minute window, excluding cache reads. An active OpenCode installation with no account quota can have an activity-only notch badge if a wing is free; actual quota badges keep priority. Register the brand through Fx. OpenCode Go quotas are not part of this phase.
+
+The [documented CLI export API](https://opencode.ai/docs/cli/commands/#session) is an alternative, but would require an executable/service and repeated full exports. The [v2 SQLite schema](https://github.com/anomalyco/opencode/blob/dev/packages/core/src/database/schema.gen.ts) and [assistant projection](https://github.com/anomalyco/opencode/blob/dev/packages/core/src/session/projector.ts) let the adapter read narrowly without starting either.

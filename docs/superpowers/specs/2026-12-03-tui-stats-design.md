@@ -6,7 +6,7 @@
 
 - **Total tokens:** input plus output, including cached input. Do not count reasoning tokens twice when they are already part of output.
 - **Cache hit rate:** cached input divided by all input from records with known cache accounting. Show `—` if there is no measurable denominator.
-- **Usage by agent** and **Usage by project:** token totals in descending order. Identify projects by their full path, even if they share the same display name.
+- **Usage by agent** and **Usage by project:** token totals in descending order. Show only the last directory name in the project breakdown. Identify projects by their full paths and distinguish same-named folders in the project selector.
 
 The period and the three filters apply together to both metrics and both breakdowns. The date range uses the timestamp of each usage record, not the session's last modification. No separate fresh-token, cached-token, or session-count metric in this version.
 

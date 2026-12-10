@@ -1,0 +1,9 @@
+# OpenRouter key budget and account balance
+
+OpenRouter is a billing provider, not a local session source. A wallet balance is denominated in USD and should not be converted to a percentage quota.
+
+- [GET /api/v1/credits](https://openrouter.ai/docs/api/api-reference/credits/get-credits) requires a management key. Show the reported wallet balance as total_credits minus total_usage, preserving zero or a negative balance. Configure that key explicitly, e.g. OPENROUTER_MANAGEMENT_KEY, and send it only to the OpenRouter origin.
+- [GET /api/v1/key](https://openrouter.ai/docs/api/api-reference/api-keys/get-current-key) can show the spend cap, remaining cap and reset period with an ordinary inference key. This is a key budget, not the wallet. If limit_remaining is null, show that no key cap is configured; do not report an unlimited or zero wallet balance. An optional OPENROUTER_API_KEY can support this lower-privilege view.
+- Add a separate balance port and money-valued snapshot; do not overload QuotaWindow. Present a clearly labeled dollar amount in :quota and expanded notch details only when configured. Treat unknown and zero distinctly and mark stale results. Use the existing practices for timeouts, bounded responses, no cross-origin redirects, and 429 backoff. Do not read keys from OpenCode SQLite, log them, or add balance operations that write data.
+
+The implemented scope is the key budget only. With OPENROUTER_API_KEY configured, show the remaining USD amount and reset period in :quota and the expanded notch quota widget. Refresh while :quota is open or the daemon has a visible badge; do not make a separate badge or add the value to Alt mode. Preserve the last successful reading when a refresh fails. Account credits, a management key, and low-balance alerts remain out of scope.

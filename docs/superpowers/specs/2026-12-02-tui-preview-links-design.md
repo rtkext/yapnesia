@@ -1,0 +1,7 @@
+# Open links from transcript preview
+
+When preview has focus, Enter lists Markdown links and web autolinks from the session's agent messages in the left pane. Up/down or j/k selects a link. Enter opens it; Esc restores the session list. A second Enter on a file opens a scrollable, read-only text pane on the left. The transcript stays on the right, and Esc restores the original list and selection. Browser links open in the default browser and close the picker on success.
+
+Relative paths are resolved against the session working directory. Support absolute paths, local `file:` URIs, and line references such as `main.go:42` or `main.go#L42`. Show a bounded UTF-8 preview; unreadable, binary, and nonregular targets are not opened. A line outside the available prefix is reported. Only well-formed `http` and `https` URLs are handed to the OS browser opener, without a shell. No links are opened while rendering or moving the selection.
+
+A left click on a rendered link opens it through the same action as the keyboard picker. A click on other text still only focuses the preview. Index Glamour's generated hyperlink ranges after wrapping and consume their terminal markers inside `pkg/tui`; never delegate activation to the terminal. Local file links may resolve symlinks, with the same bounded, read-only regular-text checks applied to the resolved target. Editing and non-web URI protocols are out of scope.

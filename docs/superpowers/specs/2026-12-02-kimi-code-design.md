@@ -1,0 +1,5 @@
+# Kimi Code integration
+
+- Read current Kimi Code history from `KIMI_CODE_HOME` (default `~/.kimi-code`): index, metadata, main and subagent wire journals. No CLI, login or network is needed for history or transcript search.
+- Fetch subscription windows from the regional Kimi Code `/coding/v1/usages` API. Prefer `KIMI_CODE_API_KEY`; otherwise use the current CLI access token and its configured credential slot and origin, read-only. Never launch Kimi or rotate its credentials. Retry an unauthorized OAuth request only if the stored access token changed. Honor `Retry-After`, and treat absent windows as unknown. Read `limit_month_total` as the monthly shared pool, not as `7d`. Preserve reported legacy weekly limits. Compare legacy counters to ratios only for the same window and reset.
+- Show both providers in `:quota`, and `[K]` in the notch. The daemon checks provider prompt-history metadata before background polling. Use a 15-minute activity window; Kimi and Codex history inspection stays independent from authorization.

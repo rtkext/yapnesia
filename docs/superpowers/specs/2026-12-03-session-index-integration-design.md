@@ -1,0 +1,7 @@
+# Session index at runtime
+
+The TUI reads a disposable local index for session metadata, preview, search, and `:stats`. On startup it paints from a small catalog result; the remaining catalog and the provider reconciliation run as background commands. An offline, stale, or absent index does not replace the providers as the source of truth. Refreshing a selected visible preview still reads the provider directly every four seconds.
+
+The SQLite file lives in the user cache directory and has a private directory and file mode. Transactions update a provider projection and its cursor together. A scope identifies a provider and a backing store; cached rows from other stores are not queried. Compact normalized transcript snapshots support unchanged preview/search semantics; raw logs are never copied. Time-bounded usage is aggregated in SQL, independent of transcript indexing. A first pass in progress is explicitly reported as partial. No raw all-history scan is needed to show the first indexed results. A failed store can fall back to the existing raw readers.
+
+A successful native deletion evicts cached projections and advances a store epoch so that other processes cannot commit batches captured before deletion. The browser reloads shared cache views on a periodic poll even when it did not write any changes itself. Provider-side removals are not inferred from a snapshot that cannot confirm absence; keep the last preview labeled when the raw check fails.
