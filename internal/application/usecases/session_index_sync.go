@@ -11,6 +11,7 @@ import (
 )
 
 const sessionIndexBatchSize = 16
+const episodeSearchProjection entity.SessionIndexProjection = "transcript-search-episode"
 
 type SessionIndexUpdate struct {
 	Catalog, Transcript, Usage bool
@@ -80,6 +81,13 @@ func newTranscriptSearchBackfill(store ports.SessionTextSearchIndex, scope entit
 	}}
 }
 
+func newEpisodeBackfill(store ports.EpisodeSearchRepository, scope entity.SessionIndexScope) sessionIndexStream {
+	return sessionIndexStream{sessionIndexStreamKey{scope, episodeSearchProjection}, func(ctx context.Context) (bool, bool, error) {
+		more, err := store.BackfillEpisodes(ctx, scope, 4)
+		return false, more, err
+	}}
+}
+
 // Step reads at most one bounded provider or search-backfill batch. Failed streams resume at their
 // saved cursor on the next scheduled pass rather than spinning on an error.
 func (u *SessionIndexUseCase) Step(ctx context.Context) (SessionIndexUpdate, error) {
@@ -117,6 +125,12 @@ func (u *SessionIndexUseCase) Step(ctx context.Context) (SessionIndexUpdate, err
 		case entity.SessionIndexTranscript:
 			update.Transcript = changed
 			u.updateStreamIssue(stream.sessionIndexStreamKey, more, err)
+			if episodes, ok := u.store.(ports.EpisodeSearchRepository); changed && ok {
+				search := newEpisodeBackfill(episodes, stream.scope)
+				if !slices.ContainsFunc(u.pending[1], func(s sessionIndexStream) bool { return s.sessionIndexStreamKey == search.sessionIndexStreamKey }) {
+					u.pending[1] = append(u.pending[1], search)
+				}
+			}
 		case entity.SessionIndexTokenUsage:
 			update.Usage = u.updateStreamIssue(stream.sessionIndexStreamKey, more, err) || changed
 		}

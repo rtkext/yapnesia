@@ -77,7 +77,7 @@ func (r *Repository) open(ctx context.Context) (*sql.DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("enable session index WAL: %w", err)
 	}
-	if _, err := db.ExecContext(ctx, schema+transcriptSearchSchema); err != nil {
+	if _, err := db.ExecContext(ctx, schema+transcriptSearchSchema+episodeSchema); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("initialize session index schema: %w", err)
 	}

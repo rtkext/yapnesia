@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -95,6 +96,7 @@ type model struct {
 	deletion            deletionState
 	links               previewLinksState
 	related             relatedState
+	episode             episodeState
 	activityNow         time.Time
 	activityTickPending bool
 }
@@ -236,6 +238,11 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.applyPreviewLink(msg)
 	case relatedLoaded:
 		return m, m.acceptRelated(msg)
+	case episodeSearchLoaded:
+		return m, m.acceptEpisodeSearch(msg)
+	case episodeOpened:
+		m.acceptEpisodeOpen(msg)
+		return m, nil
 	case quotaTick:
 		if msg.id == m.quota.id {
 			return m, m.loadQuota()
@@ -329,6 +336,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.stats.picker.Resize(m.statsWidth())
 		} else if m.settings.mode == relatedMode && m.related.picker != nil {
 			m.related.picker.Resize(m.relatedWidth())
+		} else if m.settings.mode == episodeMode {
+			m.resizeEpisodeSearch()
 		} else if m.settings.mode != browseMode {
 			m.resizeInput()
 		}
@@ -339,6 +348,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.MouseClickMsg:
 		m.pendingG = false
+		if m.settings.mode == episodeMode && msg.Button == tea.MouseLeft {
+			return m, m.clickEpisodeSearch(msg.Y)
+		}
 		if m.settings.mode != browseMode || msg.Button != tea.MouseLeft {
 			break
 		}
@@ -389,6 +401,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case tea.MouseWheelDown:
 			delta = 3
 		}
+		if m.settings.mode == episodeMode {
+			return m, m.scrollEpisodeSearch(msg.Y, delta)
+		}
 		pane := m.paneAt(msg.X, msg.Y)
 		if pane == previewPane && (m.settings.mode == browseMode || m.settings.mode == previewLinksMode) {
 			m.preview.ScrollLines(delta)
@@ -430,6 +445,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.settings.mode == relatedMode {
 			return m, m.updateRelated(msg)
+		}
+		if m.settings.mode == episodeMode {
+			return m, m.updateEpisodeSearch(msg)
 		}
 		if m.settings.mode == quotaMode {
 			switch key {
@@ -534,6 +552,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.settings.mode == relatedMode {
 			return m, m.updateRelated(msg)
 		}
+		if m.settings.mode == episodeMode {
+			return m, m.updateEpisodeSearch(msg)
+		}
 		if m.settings.mode != browseMode && m.settings.mode != resumeMode && m.settings.mode != deleteMode {
 			return m, m.updateInput(msg)
 		}
@@ -548,6 +569,7 @@ func (m *model) quit() tea.Cmd {
 	m.stopPreview()
 	m.links.stop()
 	m.related.stop()
+	m.episode.stop()
 	if cleanup := m.quota.icons.Delete(); cleanup != nil {
 		return tea.Sequence(cleanup, tea.Quit)
 	}
@@ -788,10 +810,16 @@ func formatSize(size int64) string {
 }
 
 func transcriptBlocks(entries []entity.SessionEntry) ([]widgets.Block, int) {
+	blocks, count, _ := transcriptBlocksAt(entries, nil)
+	return blocks, count
+}
+
+func transcriptBlocksAt(entries []entity.SessionEntry, span *entity.EpisodeSpan) ([]widgets.Block, int, int) {
 	blocks := make([]widgets.Block, 0, len(entries))
 	names := make(map[string]string)
 	count := 0
-	for _, entry := range entries {
+	focus := -1
+	for ordinal, entry := range entries {
 		block := widgets.Block{Body: entry.Text}
 		if !entry.Timestamp.IsZero() {
 			block.Timestamp = entry.Timestamp.Local().Format("15:04")
@@ -821,12 +849,39 @@ func transcriptBlocks(entries []entity.SessionEntry) ([]widgets.Block, int) {
 		default:
 			continue
 		}
+		if span != nil && span.Entry == ordinal {
+			if part, ok := transcripttext.EpisodeSpanText(entry, *span); ok {
+				if block.Kind == widgets.BlockTool {
+					if emptyToolPayload(block.Body) {
+						block.Body = cmp.Or(part, "No tool output")
+					}
+					focus = len(blocks)
+					block.Label = strings.TrimSpace("Match · " + block.Label)
+					blocks = append(blocks, block)
+				} else {
+					if before := block.Body[:span.Start]; strings.TrimSpace(before) != "" {
+						prefix := block
+						prefix.Body = before
+						blocks = append(blocks, prefix)
+					}
+					focus = len(blocks)
+					match := block
+					match.Label, match.Body, match.Plain = "Match", part, true
+					blocks = append(blocks, match)
+					if after := block.Body[span.End:]; strings.TrimSpace(after) != "" {
+						block.Body = after
+						blocks = append(blocks, block)
+					}
+				}
+				continue
+			}
+		}
 		if block.Kind == widgets.BlockTool && emptyToolPayload(block.Body) {
 			continue
 		}
 		blocks = append(blocks, block)
 	}
-	return blocks, count
+	return blocks, count, focus
 }
 
 func emptyToolPayload(body string) bool {
@@ -903,6 +958,14 @@ func (m *model) View() tea.View {
 	switch m.settings.mode {
 	case settingsMode:
 		view.SetContent(m.settingsView())
+		return view
+	case episodeMode:
+		view.MouseMode = tea.MouseModeCellMotion
+		if m.episode.detail != nil {
+			view.SetContent(m.episodeDetailView())
+		} else {
+			view.SetContent(m.episodeWorkspace())
+		}
 		return view
 	}
 	if m.settings.mode != quotaMode && m.settings.mode != statsMode && m.settings.mode != resumeMode &&

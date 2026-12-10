@@ -68,6 +68,9 @@ func NewSessionIndexUseCase(store ports.SessionIndexStore, catalog []ports.Sessi
 		if text, ok := store.(ports.SessionTextSearchIndex); ok {
 			u.streams[1] = append(u.streams[1], newTranscriptSearchBackfill(text, scope))
 		}
+		if episodes, ok := store.(ports.EpisodeSearchRepository); ok {
+			u.streams[1] = append(u.streams[1], newEpisodeBackfill(episodes, scope))
+		}
 	}
 	for _, streams := range u.streams {
 		slices.SortFunc(streams, func(a, b sessionIndexStream) int {

@@ -61,7 +61,8 @@ func (m *model) activityCells(columns []string, start, end int) ([]string, int) 
 }
 
 func (m *model) nextActivityTick() tea.Cmd {
-	if m.activityTickPending || m.settings.table.DateMode != entity.DateRelative || !slices.Contains(m.settings.table.Columns, "date") {
+	if m.activityTickPending || m.settings.table.DateMode != entity.DateRelative ||
+		(m.settings.mode != episodeMode && !slices.Contains(m.settings.table.Columns, "date")) {
 		return nil
 	}
 	m.activityTickPending = true

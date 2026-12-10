@@ -26,6 +26,7 @@ const (
 	deleteMode
 	previewLinksMode
 	relatedMode
+	episodeMode
 )
 
 type settingsState struct {
@@ -116,6 +117,9 @@ func (m *model) executeCommand(command string) tea.Cmd {
 	}
 	var cmd tea.Cmd
 	switch command {
+	case "search":
+		m.closeInput()
+		return m.openEpisodeSearch()
 	case "related":
 		m.closeInput()
 		return m.openRelated()

@@ -1,0 +1,59 @@
+{
+  "sessions": [
+    {
+      "store": "primary",
+      "id": "journal",
+      "entries": [
+        {"kind":"message","role":"user","text":"Repair inspection of rotated journals"},
+        {"kind":"message","role":"assistant","text":"The reader was skipping the previous compressed segment."},
+        {"kind":"message","role":"user","text":"What do we do with the incomplete last record?"},
+        {"kind":"message","role":"assistant","text":"Keep the completed entries and discard only the partial record.\n\n```go\n// internal/history/reader.go\nfunc ReadPartialJournal() {}\n```"},
+        {"kind":"message","role":"assistant","text":"Done. Rotation and truncation tests pass."},
+        {"kind":"message","role":"user","text":"New task: make an index checkpoint survive restart"},
+        {"kind":"message","role":"assistant","text":"Write the index cursor and projection in one transaction. Retry from the previous cursor after failure."},
+        {"kind":"message","role":"user","text":"What if two processes write concurrently?"},
+        {"kind":"message","role":"assistant","text":"Reject the stale checkpoint with ErrIndexCursorConflict.\n\n```go\n// internal/index/checkpoint.go\nfunc CompareCheckpoint() {}\n```"},
+        {"kind":"message","role":"assistant","text":"Done. Competing writers now resume safely."}
+      ]
+    },
+    {
+      "store": "primary",
+      "id": "terminal",
+      "entries": [
+        {"kind":"message","role":"user","text":"Почини выход из TUI: стрелки ломают историю shell"},
+        {"kind":"message","role":"assistant","text":"При выходе нужно восстановить режим терминала, отключить отчёты мыши и закрыть альтернативный экран."},
+        {"kind":"message","role":"user","text":"Срабатывает ли очистка после ошибки?"},
+        {"kind":"message","role":"assistant","text":"Вызов RestoreTerminal выполняется перед запуском CLI даже после штатного выхода по Ctrl+C.\n\n```go\n// internal/term/restore.go\nfunc RestoreTerminal() {}\n```"},
+        {"kind":"message","role":"assistant","text":"Готово. Тест PTY подтверждает восстановление."},
+        {"kind":"message","role":"user","text":"Отдельная задача: добавь относительную временную метку"},
+        {"kind":"message","role":"assistant","text":"Относительное время считается от последнего обновления, а не от даты создания сессии."},
+        {"kind":"message","role":"user","text":"Нужна ещё произвольная маска абсолютной даты"},
+        {"kind":"message","role":"assistant","text":"Абсолютная дата использует шаблон Go из config.toml.\n\n```go\n// internal/term/date.go\nfunc FormatActivityTime() {}\n```"}
+      ]
+    },
+    {
+      "store": "archive",
+      "id": "journal",
+      "entries": [
+        {"kind":"message","role":"user","text":"Make archival timestamps easier to read"},
+        {"kind":"message","role":"assistant","text":"Retain UTC for audit export; use local wall clock in the session list."},
+        {"kind":"message","role":"user","text":"Separate task: distinguish cache hits in the usage report"},
+        {"kind":"message","role":"assistant","text":"Count shared prompt prefixes as cached input and keep output tokens separate."}
+      ]
+    }
+  ],
+  "queries": [
+    {"group":"en-en","text":"ReadPartialJournal","store":"primary","session":"journal","episode":0,"entry":3,"evidence":"func ReadPartialJournal"},
+    {"group":"en-en","text":"Which transaction writes the cursor?","store":"primary","session":"journal","episode":1,"entry":6,"evidence":"Write the index cursor and projection"},
+    {"group":"en-en","text":"cache hits shared prompt prefixes","store":"archive","session":"journal","episode":1,"entry":3,"evidence":"Count shared prompt prefixes"},
+    {"group":"ru-ru","text":"Как восстановить режим терминала?","store":"primary","session":"terminal","episode":0,"entry":1,"evidence":"восстановить режим терминала"},
+    {"group":"ru-ru","text":"последнего обновления","store":"primary","session":"terminal","episode":1,"entry":6,"evidence":"от последнего обновления"},
+    {"group":"ru-ru","text":"абсолютная дата config.toml","store":"primary","session":"terminal","episode":1,"entry":8,"evidence":"шаблон Go из config.toml"},
+    {"group":"ru-en","text":"Как пропускается неполная запись?","store":"primary","session":"journal","episode":0,"entry":3,"evidence":"discard only the partial record"},
+    {"group":"ru-en","text":"Что делать с устаревшей точкой восстановления при двух писателях?","store":"primary","session":"journal","episode":1,"entry":8,"evidence":"Reject the stale checkpoint"},
+    {"group":"ru-en","text":"Где выставляли UTC для аудита?","store":"archive","session":"journal","episode":0,"entry":1,"evidence":"Retain UTC for audit export"},
+    {"group":"en-ru","text":"What shuts off reporting of mouse events?","store":"primary","session":"terminal","episode":0,"entry":1,"evidence":"отключить отчёты мыши"},
+    {"group":"en-ru","text":"Why does relative time not use the creation timestamp?","store":"primary","session":"terminal","episode":1,"entry":6,"evidence":"от последнего обновления"},
+    {"group":"en-ru","text":"Where can I set a custom layout in config.toml?","store":"primary","session":"terminal","episode":1,"entry":8,"evidence":"шаблон Go из config.toml"}
+  ]
+}
