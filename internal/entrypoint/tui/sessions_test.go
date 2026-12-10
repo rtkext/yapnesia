@@ -11,6 +11,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -47,9 +48,23 @@ func transcript(metadata entity.SessionMetadata, role, text string) entity.Sessi
 	}}
 }
 
+func newTestSessionModel(ctx context.Context, getter usecases.SessionGetterUseCase, inspector usecases.SessionInspectorUseCase, settings usecases.SettingsUseCase, search usecases.SessionSearchUseCase) *model {
+	return newModel(ctx, RunOptions{
+		Getter: getter, Inspector: inspector, Settings: settings, Search: search,
+		SessionSources: []entity.SessionSource{entity.SessionSourceCodex},
+		Brands: []entity.AgentBrand{
+			{Source: entity.SessionSourceCodex, Name: "Codex"},
+			{Source: entity.SessionSourceKimi, Name: "Kimi Code"},
+			{Source: entity.SessionSourceOpenCode, Name: "OpenCode"},
+			{Source: entity.SessionSourceAntigravity, Name: "Antigravity"},
+			{Source: entity.SessionSourceAntigravityCLI, Name: "Antigravity CLI"},
+		},
+	})
+}
+
 func testModel(t *testing.T, sessions ...entity.SessionInspection) *model {
 	t.Helper()
-	return newModel(t.Context(), getSessions(func(_ context.Context, source entity.SessionSource) ([]entity.SessionMetadata, error) {
+	return newTestSessionModel(t.Context(), getSessions(func(_ context.Context, source entity.SessionSource) ([]entity.SessionMetadata, error) {
 		if source != entity.SessionSourceCodex {
 			t.Fatalf("unexpected source %q", source)
 		}
@@ -88,6 +103,51 @@ func loadInitialSession(t *testing.T, m *model) {
 	deliver(t, m, deliver(t, m, m.Init()))
 }
 
+func TestSessionAgentNamesAreCompleteAlignedAndColored(t *testing.T) {
+	codex, kimi, opencode := row("first session"), row("second session"), row("third session")
+	kimi.Ref.Source = entity.SessionSourceKimi
+	opencode.Ref.Source = entity.SessionSourceOpenCode
+	m := testModel(t, transcript(codex, "user", "First body"), transcript(kimi, "user", "Second body"), transcript(opencode, "user", "Third body"))
+	m.brands = map[entity.SessionSource]entity.AgentBrand{
+		entity.SessionSourceCodex:    {Name: "Codex", Color: "#58A6FF"},
+		entity.SessionSourceKimi:     {Name: "Kimi Code", Color: "#C4A7FF"},
+		entity.SessionSourceOpenCode: {Name: "OpenCode", Color: "#CA68FF"},
+	}
+	loadInitialSession(t, m)
+	for _, columns := range [][]string{{"agent", "session"}, {"agent"}} {
+		m.settings.table.Columns = columns
+		view := m.View().Content
+		lines := strings.Split(ansi.Strip(view), "\n")
+		canvas := lipgloss.NewCanvas(m.width, m.height).Compose(lipgloss.NewLayer(view))
+		titleColumn := strings.Index(lines[0], "SESSION")
+		agentColumn := strings.Index(lines[0], "AGENT")
+		for i, agent := range []struct{ name, color, title string }{
+			{"Codex", "#58A6FF", codex.Title}, {"Kimi Code", "#C4A7FF", kimi.Title}, {"OpenCode", "#CA68FF", opencode.Title},
+		} {
+			y := i + 1
+			x := strings.Index(lines[y], agent.name)
+			if x < 0 || ansi.StringWidth(lines[y][:x]) != agentColumn {
+				t.Fatalf("expected %s aligned under AGENT in row %q", agent.name, lines[y])
+			}
+			if titleColumn >= 0 {
+				title := strings.Index(lines[y], agent.title)
+				if title < 0 || ansi.StringWidth(lines[y][:title]) != titleColumn {
+					t.Fatalf("expected %s aligned under SESSION in row %q", agent.title, lines[y])
+				}
+			}
+			cell := canvas.CellAt(ansi.StringWidth(lines[y][:x]), y)
+			if cell.Style.Fg == nil {
+				t.Fatalf("uncolored %s in columns %v", agent.name, columns)
+			}
+			r, g, b, _ := cell.Style.Fg.RGBA()
+			wr, wg, wb, _ := lipgloss.Color(agent.color).RGBA()
+			if r != wr || g != wg || b != wb {
+				t.Fatalf("%s in columns %v has color %v, want %s", agent.name, columns, cell.Style.Fg, agent.color)
+			}
+		}
+	}
+}
+
 func TestMovingSelectionChangesPreview(t *testing.T) {
 	m := testModel(t, transcript(row("first"), "assistant", "First body"), transcript(row("second"), "assistant", "Second body"))
 	loadInitialSession(t, m)
@@ -107,7 +167,7 @@ func TestPreviewPollStopsWhenHiddenAndRefreshesOnReopen(t *testing.T) {
 	current := transcript(selected, "assistant", "Original body")
 	current.Revision = "original"
 	reads := 0
-	m := newModel(t.Context(), getSessions(func(context.Context, entity.SessionSource) ([]entity.SessionMetadata, error) {
+	m := newTestSessionModel(t.Context(), getSessions(func(context.Context, entity.SessionSource) ([]entity.SessionMetadata, error) {
 		return []entity.SessionMetadata{selected}, nil
 	}), inspectSession(func(_ context.Context, ref entity.SessionRef) (entity.SessionInspection, error) {
 		if ref != selected.Ref {
@@ -165,6 +225,22 @@ func TestPreviewPollStopsWhenHiddenAndRefreshesOnReopen(t *testing.T) {
 	if reads != 3 {
 		t.Fatal("a canceled refresh read the transcript while hidden")
 	}
+
+	timer = deliver(t, m, enterCommand(m, "p"))
+	enterCommand(m, "config")
+	if timer() != nil {
+		t.Fatal("full-screen settings left a poll active behind them")
+	}
+	_, resume := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	timer = deliver(t, m, resume)
+	m.Update(tea.WindowSizeMsg{Width: 18, Height: 10})
+	if timer() != nil {
+		t.Fatal("a terminal too small for the preview left its poll active")
+	}
+	_, resume = m.Update(tea.WindowSizeMsg{Width: 180, Height: 20})
+	if timer = deliver(t, m, resume); timer == nil {
+		t.Fatal("making the preview visible again did not restore its poll")
+	}
 }
 
 func TestCatalogRefreshKeepsSelectionAndPreviewAcrossReordering(t *testing.T) {
@@ -189,7 +265,7 @@ func TestCatalogRefreshKeepsSelectionAndPreviewAcrossReordering(t *testing.T) {
 func TestCatalogPollKeepsLastListOnFailureAndRetries(t *testing.T) {
 	first := row("first")
 	calls := 0
-	m := newModel(t.Context(), getSessions(func(context.Context, entity.SessionSource) ([]entity.SessionMetadata, error) {
+	m := newTestSessionModel(t.Context(), getSessions(func(context.Context, entity.SessionSource) ([]entity.SessionMetadata, error) {
 		calls++
 		switch calls {
 		case 1:
@@ -300,7 +376,89 @@ func TestTabRoutesArrowsToFocusedPane(t *testing.T) {
 	}
 }
 
-func TestWheelScrollsOnlyOverPreviewWithoutMovingFocus(t *testing.T) {
+func TestVimNavigationRoutesKeysToFocusedPane(t *testing.T) {
+	m := scrollableModel(t)
+	key := func(code rune) tea.Cmd {
+		_, cmd := m.Update(tea.KeyPressMsg{Code: code})
+		return cmd
+	}
+	view := func() string { return ansi.Strip(m.View().Content) }
+
+	key('l')
+	key('l')
+	key('j')
+	key('j')
+	if got := view(); !strings.Contains(got, "focus: preview") || !strings.Contains(got, "1/2") ||
+		strings.Contains(got, "first opening") {
+		t.Fatalf("ll must keep preview focus and j must scroll, not select: %q", got)
+	}
+	key('k')
+	if !strings.Contains(view(), "first opening") {
+		t.Fatal("k must scroll back toward the start")
+	}
+
+	key('h')
+	key('h')
+	deliver(t, m, key('j'))
+	if got := view(); !strings.Contains(got, "focus: list") || !strings.Contains(got, "second transcript") {
+		t.Fatalf("hh must keep list focus and j must select the next session: %q", got)
+	}
+
+	enterCommand(m, "p")
+	key('l')
+	if cmd := key('k'); cmd != nil || !strings.Contains(view(), "1/2") {
+		t.Fatal("l must not focus a hidden preview")
+	}
+}
+
+func TestVimJumpsToEdgesOfFocusedSplit(t *testing.T) {
+	m := testModel(t,
+		transcript(row("first"), "user", "first transcript"),
+		transcript(row("last"), "user", "transcript opening"+strings.Repeat("\ncontinued", 30)+"\ntranscript ending"),
+	)
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 10})
+	loadInitialSession(t, m)
+	view := func() string { return ansi.Strip(m.View().Content) }
+	g := tea.KeyPressMsg{Code: 'g', Text: "g"}
+	G := tea.KeyPressMsg{Code: 'G', Text: "G"}
+	tab := tea.KeyPressMsg{Code: tea.KeyTab}
+
+	// Terminals can report uppercase G as Shift+g without printable text.
+	_, last := m.Update(tea.KeyPressMsg{Code: 'g', Mod: tea.ModShift})
+	deliver(t, m, last)
+	if got := view(); !strings.Contains(got, "2/2") || !strings.Contains(got, "transcript opening") {
+		t.Fatalf("G should select the last session and load its transcript: %q", got)
+	}
+
+	m.Update(tab)
+	if _, cmd := m.Update(G); cmd != nil {
+		t.Fatal("jumping within the transcript must not load another session")
+	}
+	if got := view(); !strings.Contains(got, "transcript ending") || strings.Contains(got, "transcript opening") || !strings.Contains(got, "2/2") {
+		t.Fatalf("G should scroll to the transcript end without changing selection: %q", got)
+	}
+	m.Update(g)
+	if got := view(); !strings.Contains(got, "transcript ending") || strings.Contains(got, "transcript opening") {
+		t.Fatalf("a single g must not jump: %q", got)
+	}
+	m.Update(g)
+	if got := view(); !strings.Contains(got, "transcript opening") || strings.Contains(got, "transcript ending") {
+		t.Fatalf("gg should scroll to the transcript start: %q", got)
+	}
+
+	m.Update(g)
+	m.Update(tab)
+	if _, cmd := m.Update(g); cmd != nil || !strings.Contains(view(), "2/2") {
+		t.Fatal("a pending g must not carry over to another pane")
+	}
+	_, first := m.Update(g)
+	deliver(t, m, first)
+	if got := view(); !strings.Contains(got, "1/2") || !strings.Contains(got, "first transcript") {
+		t.Fatalf("gg should select the first session and load its transcript: %q", got)
+	}
+}
+
+func TestWheelOverPreviewScrollsTranscriptWithoutMovingFocus(t *testing.T) {
 	m := scrollableModel(t)
 	if m.View().MouseMode == tea.MouseModeNone {
 		t.Fatal("mouse wheel capture must be enabled while preview is visible")
@@ -322,6 +480,57 @@ func TestWheelScrollsOnlyOverPreviewWithoutMovingFocus(t *testing.T) {
 	if view := ansi.Strip(m.View().Content); !strings.Contains(view, "first opening") {
 		t.Fatal("wheel up should scroll back to the start")
 	}
+}
+
+func TestWheelScrollsSessionListWithoutChangingSelectionOrFocus(t *testing.T) {
+	sessions := make([]entity.SessionInspection, 11)
+	for i := range sessions {
+		sessions[i] = transcript(row(fmt.Sprintf("session-%02d", i+1)), "user", fmt.Sprintf("body-%02d", i+1))
+	}
+	m := testModel(t, sessions...)
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 7})
+	loadInitialSession(t, m)
+	m.Update(tea.KeyPressMsg{Code: tea.KeyTab})
+	view := func() string { return ansi.Strip(m.View().Content) }
+	assertWindow := func(first, last string) {
+		t.Helper()
+		lines := strings.Split(view(), "\n")
+		if !strings.Contains(lines[1], first) || !strings.Contains(lines[5], last) {
+			t.Fatalf("expected visible sessions %s–%s: %q", first, last, lines)
+		}
+	}
+	assertWindow("session-01", "session-05")
+	wheel := tea.MouseWheelMsg{X: 2, Y: 2, Button: tea.MouseWheelDown}
+	if _, cmd := m.Update(wheel); cmd != nil {
+		t.Fatal("wheel scrolling should not read a new transcript")
+	}
+	assertWindow("session-04", "session-08")
+	footer := tea.MouseWheelMsg{X: 2, Y: 6, Button: tea.MouseWheelDown}
+	m.Update(footer)
+	assertWindow("session-04", "session-08")
+	if got := view(); !strings.Contains(got, "1/11") || !strings.Contains(got, "body-01") || !strings.Contains(got, "focus: preview") {
+		t.Fatalf("scrolling switched selection or preview focus: %q", got)
+	}
+	for range 3 {
+		m.Update(wheel)
+	}
+	assertWindow("session-07", "session-11")
+	m.Update(tea.MouseWheelMsg{X: 2, Y: 2, Button: tea.MouseWheelUp})
+	assertWindow("session-04", "session-08")
+	_, cmd := m.Update(tea.MouseClickMsg{X: 2, Y: 2, Button: tea.MouseLeft})
+	deliver(t, m, cmd)
+	if got := view(); !strings.Contains(got, "5/11") || !strings.Contains(got, "body-05") || !strings.Contains(got, "focus: list") {
+		t.Fatalf("mouse click after scrolling selected the wrong session: %q", got)
+	}
+	assertWindow("session-03", "session-07")
+	m.Update(wheel)
+	assertWindow("session-06", "session-10")
+	_, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	deliver(t, m, cmd)
+	if got := view(); !strings.Contains(got, "6/11") || !strings.Contains(got, "body-06") {
+		t.Fatalf("keyboard navigation should resume from the visible list: %q", got)
+	}
+	assertWindow("session-04", "session-08")
 }
 
 func TestSelectionStaysCenteredUntilListHitsAnEdge(t *testing.T) {
@@ -452,7 +661,7 @@ func TestStaleInspectionDoesNotReplaceNewSelection(t *testing.T) {
 	first, second := row("first"), row("second")
 	var canceled bool
 	started, release := make(chan struct{}), make(chan struct{})
-	m := newModel(t.Context(),
+	m := newTestSessionModel(t.Context(),
 		getSessions(func(context.Context, entity.SessionSource) ([]entity.SessionMetadata, error) {
 			return []entity.SessionMetadata{first, second}, nil
 		}),
@@ -522,7 +731,7 @@ func TestEmptyOrFailedCatalogDoesNotStartInspection(t *testing.T) {
 		{name: "failed", err: errors.New("unreadable store"), want: "Could not load sessions:"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			m := newModel(t.Context(), getSessions(func(context.Context, entity.SessionSource) ([]entity.SessionMetadata, error) {
+			m := newTestSessionModel(t.Context(), getSessions(func(context.Context, entity.SessionSource) ([]entity.SessionMetadata, error) {
 				return nil, tc.err
 			}), inspectSession(func(context.Context, entity.SessionRef) (entity.SessionInspection, error) {
 				t.Fatal("catalog without sessions started an inspection")
@@ -559,6 +768,14 @@ func TestSelectedToolOutputShowsOnlyNonemptyEntriesWhenExpanded(t *testing.T) {
 	}
 }
 
+func TestTranscriptRendersProviderNormalizedTextWithoutEditingIt(t *testing.T) {
+	const literal = "<environment_context>user example</environment_context>"
+	blocks, count := transcriptBlocks([]entity.SessionEntry{{Kind: entity.SessionEntryMessage, Role: "user", Text: literal}})
+	if len(blocks) != 1 || count != 1 || blocks[0].Body != literal {
+		t.Fatalf("preview changed provider-normalized text: %+v, %d", blocks, count)
+	}
+}
+
 func TestSessionColumnShowsDescriptionsAndMarksOnlySubagents(t *testing.T) {
 	main, worker, unnamed := row("uuid-of-main"), row("uuid-of-worker"), row("uuid-of-unnamed")
 	main.Title = "Plan the migration"
@@ -578,5 +795,40 @@ func TestSessionColumnShowsDescriptionsAndMarksOnlySubagents(t *testing.T) {
 	}
 	if strings.Contains(view, "uuid-of-") {
 		t.Fatalf("unexpected native ID in screen: %q", view)
+	}
+}
+
+func TestCatalogUsesHistorySourcesWithoutRequiringABrand(t *testing.T) {
+	entry := row("registered history")
+	entry.Ref.Source = "unbranded"
+	var checked []entity.SessionSource
+	m := newModel(t.Context(), RunOptions{
+		Getter: getSessions(func(_ context.Context, source entity.SessionSource) ([]entity.SessionMetadata, error) {
+			checked = append(checked, source)
+			return []entity.SessionMetadata{entry}, nil
+		}),
+		Settings:       testSettings(t),
+		SessionSources: []entity.SessionSource{entry.Ref.Source},
+		Brands:         []entity.AgentBrand{{Source: "brand-only", Name: "Brand without history"}},
+	})
+	deliver(t, m, m.Init())
+	if got := ansi.Strip(m.View().Content); len(checked) != 1 || checked[0] != entry.Ref.Source ||
+		!strings.Contains(got, "unbranded") || !strings.Contains(got, "registered history") || strings.Contains(got, "Brand without history") {
+		t.Fatalf("loaded sources: %v, view: %q", checked, got)
+	}
+}
+
+func TestPreviewUpdatesMessagesAndSizeInConfiguredColumnOrder(t *testing.T) {
+	entry := row("sample-session")
+	m := testModel(t, transcript(entry, "assistant", "sample text"))
+	m.Update(tea.WindowSizeMsg{Width: 180, Height: 20})
+	m.settings.table.Columns = []string{"size", "msgs", "session"}
+	m.inspector = inspectSession(func(context.Context, entity.SessionRef) (entity.SessionInspection, error) {
+		entry.SizeBytes = 8192
+		return transcript(entry, "assistant", "sample text"), nil
+	})
+	loadInitialSession(t, m)
+	if got := strings.Join(strings.Fields(ansi.Strip(m.View().Content)), " "); !strings.Contains(got, "SIZE MSGS SESSION") || !strings.Contains(got, "8 KiB 1 sample-session") {
+		t.Fatalf("preview metadata did not land in the selected columns: %q", got)
 	}
 }

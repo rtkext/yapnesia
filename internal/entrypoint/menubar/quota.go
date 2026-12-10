@@ -1,92 +1,100 @@
 package menubar
 
 import (
-	"context"
-	"fmt"
+	"cmp"
+	"slices"
 	"time"
 
 	"ass/internal/application/usecases"
 	"ass/internal/domain/entity"
+	"ass/internal/entrypoint/quotaview"
 )
 
-type Provider struct {
-	Name   string
-	Reader usecases.QuotaGetterUseCase
+type quotaWing struct {
+	mark, period string
+	remaining    float64
+	stale        bool
+	activityOnly bool
 }
 
-type providerStatus struct {
-	name     string
-	snapshot entity.QuotaSnapshot
-	stale    bool
+type quotaDetail struct {
+	group, period, reset string
+	remaining            *float64
 }
 
-func tightestWindow(snapshot entity.QuotaSnapshot) (window *entity.QuotaWindow, label string) {
-	if short := snapshot.FiveHour; short != nil && short.RemainingPercent != nil {
-		window, label = short, "5h"
-	}
-	if week := snapshot.Weekly; week != nil && week.RemainingPercent != nil &&
-		(window == nil || *week.RemainingPercent < *window.RemainingPercent) {
-		window, label = week, "7d"
-	}
-	return
+type quotaSection struct {
+	mark, resetCredits string
+	rows               []quotaDetail
+	stale              bool
 }
 
-func quotaWings(statuses []providerStatus) [2]string {
-	var wings [2]string
+func quotaWings(statuses []usecases.DaemonProviderReading, rates map[entity.SessionSource]float64,
+	mark func(entity.SessionSource) string) (wings [2]quotaWing) {
+	active := slices.ContainsFunc(statuses, func(status usecases.DaemonProviderReading) bool { return status.Active })
+	ranked := slices.Clone(statuses)
+	slices.SortStableFunc(ranked, func(a, b usecases.DaemonProviderReading) int {
+		return cmp.Or(cmp.Compare(rates[b.Source], rates[a.Source]), b.LastPromptAt.Compare(a.LastPromptAt))
+	})
 	n := 0
-	for _, status := range statuses {
-		window, label := tightestWindow(status.snapshot)
-		if window == nil {
+	for _, status := range ranked {
+		if active && !status.Active {
 			continue
 		}
-		if status.stale {
-			label += "*"
-		}
-		if n == 0 {
-			wings[n] = fmt.Sprintf("[%s] %.0f%% %s", status.name, *window.RemainingPercent, label)
+		window, label := status.Quota.CompactWindow()
+		if window == nil {
+			if !active {
+				continue
+			}
+			wings[n] = quotaWing{mark: mark(status.Source), period: "—", activityOnly: true}
 		} else {
-			wings[n] = fmt.Sprintf("%s %.0f%% [%s]", label, *window.RemainingPercent, status.name)
+			wings[n] = quotaWing{mark: mark(status.Source), period: label,
+				remaining: *window.RemainingPercent, stale: status.Stale || !status.Active}
 		}
 		n++
 		if n == len(wings) {
 			break
 		}
 	}
+	if n == 0 {
+		wings[0] = quotaWing{period: "Idle", activityOnly: true}
+	}
 	return wings
 }
 
-func refreshQuotas(ctx context.Context, providers []Provider, statuses []providerStatus) {
-	for i, provider := range providers {
-		if ctx.Err() != nil {
-			return
+func quotaOverview(statuses []usecases.DaemonProviderReading, now time.Time, mark func(entity.SessionSource) string) []quotaSection {
+	var sections []quotaSection
+	for _, status := range statuses {
+		if status.ActivityOnly {
+			continue
 		}
-		snapshot, err := provider.Reader.Execute(ctx)
-		status := &statuses[i]
-		window, _ := tightestWindow(snapshot)
-		if err == nil || (window != nil && !snapshot.ObservedAt.Before(status.snapshot.ObservedAt)) {
-			status.snapshot = snapshot
+		section := quotaSection{mark: mark(status.Source), rows: detailRows(status.Quota), stale: status.Stale}
+		if !status.Stale {
+			section.resetCredits = quotaview.ResetCreditsLine(status.Quota.ResetCredits, now)
 		}
-		status.stale = err != nil || status.snapshot.Source == entity.QuotaSessionLog
+		sections = append(sections, section)
 	}
+	return sections
 }
 
-func pollQuotas(ctx context.Context, providers []Provider, update func([2]string)) {
-	statuses := make([]providerStatus, len(providers))
-	for i, provider := range providers {
-		statuses[i].name = provider.Name
-	}
-	ticker := time.NewTicker(time.Minute)
-	defer ticker.Stop()
-	for ctx.Err() == nil {
-		refreshQuotas(ctx, providers, statuses)
-		if ctx.Err() != nil {
-			return
-		}
-		update(quotaWings(statuses))
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
+func detailRows(snapshot entity.QuotaSnapshot) (rows []quotaDetail) {
+	appendBuckets := func(group string, buckets []entity.QuotaBucket) {
+		for _, bucket := range buckets {
+			window := bucket.Window
+			if window == nil {
+				continue
+			}
+			reset := "reset unknown"
+			if !window.ResetsAt.IsZero() {
+				reset = "resets " + window.ResetsAt.Local().Format("Jan 02, 15:04")
+			}
+			rows = append(rows, quotaDetail{group: group, period: bucket.Label, reset: reset, remaining: window.RemainingPercent})
+			group = ""
 		}
 	}
+	windows := snapshot.Windows()
+	appendBuckets("", windows[:])
+	for _, group := range snapshot.Groups {
+		appendBuckets(group.Name, group.Buckets)
+	}
+	return rows
 }

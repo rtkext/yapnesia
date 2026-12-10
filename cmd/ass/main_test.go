@@ -2,11 +2,63 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/urfave/cli/v3"
 )
+
+func TestUsageCommandHelp(t *testing.T) {
+	cmd := newCommand()
+	var out bytes.Buffer
+	cmd.Writer = &out
+	if err := cmd.Run(t.Context(), []string{"ass", "usage", "--help"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "ass usage") {
+		t.Fatalf("usage help did not dispatch to the usage subcommand: %q", out.String())
+	}
+}
+
+func TestDispatchesTUIByDefaultAndKeepsSubcommands(t *testing.T) {
+	for _, tc := range []struct{ arg, want string }{
+		{"", "tui"}, {"run", "tui"}, {"r", "tui"}, {"start", "tui"}, {"daemon", "daemon"}, {"--help", ""},
+	} {
+		t.Run(tc.arg, func(t *testing.T) {
+			cmd := newCommand()
+			cmd.Writer = io.Discard
+			var got string
+			tui := func(context.Context, *cli.Command) error { got = "tui"; return nil }
+			if cmd.Action != nil {
+				cmd.Action = tui
+			}
+			cmd.Command("run").Action = tui
+			cmd.Command("daemon").Action = func(context.Context, *cli.Command) error { got = "daemon"; return nil }
+			args := []string{"ass"}
+			if tc.arg != "" {
+				args = append(args, tc.arg)
+			}
+			if err := cmd.Run(t.Context(), args); err != nil {
+				t.Fatal(err)
+			}
+			if got != tc.want {
+				t.Fatalf("ass %s dispatched %q; want %q", tc.arg, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestUnknownArgumentDoesNotEnterTUI(t *testing.T) {
+	cmd := newCommand()
+	cmd.Writer = io.Discard
+	if err := cmd.Run(t.Context(), []string{"ass", "not-a-command"}); err == nil || !strings.Contains(err.Error(), `unexpected argument "not-a-command"`) {
+		t.Fatalf("ass not-a-command returned %v", err)
+	}
+}
 
 func TestEnvCommandsKeepAliasesAndOutputPaths(t *testing.T) {
 	dir := t.TempDir()

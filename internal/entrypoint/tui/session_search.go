@@ -20,7 +20,6 @@ type searchState struct {
 	err     error
 	cancel  context.CancelFunc
 	id      uint64
-	head    bool
 	waiting bool
 }
 
@@ -46,7 +45,7 @@ func (m *model) searchRanks() []int {
 			ranks[i] = 3
 		case hits[item.ref]:
 			ranks[i] = 2
-		case item.cwd != "" && (pattern.Match(item.fields[3]) || pattern.Match(item.cwd)):
+		case item.cwd != "" && (pattern.Match(item.fields[columnProject]) || pattern.Match(item.cwd)):
 			ranks[i] = 1
 		}
 	}
@@ -59,9 +58,13 @@ func (m *model) reorderSearchRows() {
 		selected = m.selectedItem().ref
 	}
 	m.rebuildRows(selected)
-	m.search.head = m.search.query != ""
+	query := m.search.query
 	if m.settings.mode == searchMode {
-		m.search.head = strings.TrimSpace(m.settings.input.Value()) != ""
+		query = strings.TrimSpace(m.settings.input.Value())
+	}
+	m.listTop = 0
+	if query != "" {
+		m.listTop = 1
 	}
 	m.updateStatus()
 }
@@ -77,6 +80,7 @@ func (m *model) clearSearch() {
 	m.search.stopScan()
 	m.search.query, m.search.pattern, m.search.hits, m.search.err = "", usecases.SearchPattern{}, nil, nil
 	m.search.waiting = false
+	m.indexState.searchDirty = false
 	m.reorderSearchRows()
 }
 
@@ -98,7 +102,7 @@ func (m *model) confirmSearch(query string) tea.Cmd {
 		s.hits = nil
 	}
 	s.query, s.pattern, s.err = query, pattern, nil
-	if m.listLoading && len(m.items) == 0 {
+	if (m.index != nil && !m.indexState.catalogFull) || (m.listLoading && len(m.items) == 0) {
 		s.waiting = true
 		m.reorderSearchRows()
 		return nil
@@ -109,16 +113,21 @@ func (m *model) confirmSearch(query string) tea.Cmd {
 func (m *model) startSearchScan() tea.Cmd {
 	s := &m.search
 	s.waiting, s.err = false, nil
+	m.indexState.searchDirty = false
 	ctx, cancel := context.WithCancel(m.ctx)
 	s.cancel = cancel
 	s.id++
-	id, search, pattern := s.id, s.useCase, s.pattern
+	id, search, pattern, index := s.id, s.useCase, s.pattern, m.index
 	refs := make([]entity.SessionRef, len(m.items))
 	for i, item := range m.items {
 		refs[i] = item.ref
 	}
 	m.reorderSearchRows()
 	return func() tea.Msg {
+		if index != nil {
+			hits, err := index.Search(ctx, pattern, refs)
+			return searchCompleted{id: id, hits: hits, err: err}
+		}
 		hits, err := search.Execute(ctx, pattern, refs)
 		return searchCompleted{id: id, hits: hits, err: err}
 	}

@@ -121,6 +121,7 @@ func (m *model) toggleSelectedGroup() {
 		}
 		m.expandedGroups[ref] = true
 	}
+	m.listTop = 0
 	m.rebuildRows(ref)
 	m.updateStatus()
 }

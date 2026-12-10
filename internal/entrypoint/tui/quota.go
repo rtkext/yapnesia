@@ -5,42 +5,81 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
-	"ass/internal/application/usecases"
+	"ass/internal/application/ports"
 	"ass/internal/domain/entity"
+	"ass/internal/entrypoint/quotaview"
 	widgets "ass/pkg/tui"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 const quotaPollInterval = time.Minute
 
-type quotaState struct {
-	reader   usecases.QuotaGetterUseCase
-	ctx      context.Context
-	cancel   context.CancelFunc
-	id       uint64
-	loading  bool
+type quotaReading struct {
 	snapshot entity.QuotaSnapshot
 	err      error
+	active   bool
+}
+
+type quotaState struct {
+	providers       []ports.QuotaProvider
+	readings        map[entity.SessionSource]quotaReading
+	fundsReader     ports.OpenRouterFundsRepository
+	fundsGeneration uint64
+	active          func(context.Context, entity.SessionSource) bool
+	icons           widgets.KittyIcons
+	ctx             context.Context
+	cancel          context.CancelFunc
+	cancelPoll      context.CancelFunc
+	id              uint64
+	loading         bool
+	funds           quotaview.OpenRouterReading
+	scroll          int
 }
 
 type quotaTick struct{ id uint64 }
-
 type quotaLoaded struct {
-	id       uint64
-	snapshot entity.QuotaSnapshot
-	err      error
+	id              uint64
+	full            bool
+	readings        []quotaReading
+	funds           quotaview.OpenRouterReading
+	fundsGeneration uint64
+}
+
+func (m *model) replaceOpenRouterFunds(reader ports.OpenRouterFundsRepository) {
+	m.quota.fundsReader = reader
+	m.quota.funds = quotaview.OpenRouterReading{}
+	m.quota.fundsGeneration++
 }
 
 func (m *model) openQuota() tea.Cmd {
 	m.stopPreview()
 	m.settings.mode = quotaMode
+	m.quota.scroll = 0
+	return m.startQuota()
+}
+
+func (m *model) syncQuotaWidget() tea.Cmd {
+	enabled := m.settings.table.QuotaWidget && m.quota.active != nil
+	icons := m.quota.icons.SetEnabled(enabled)
+	if enabled {
+		return tea.Batch(m.startQuota(), icons)
+	}
+	m.stopQuota()
+	return nil
+}
+
+func (m *model) startQuota() tea.Cmd {
 	q := &m.quota
-	q.ctx, q.cancel = context.WithCancel(m.ctx)
-	q.id++
-	q.snapshot, q.err = entity.QuotaSnapshot{}, nil
+	if q.ctx == nil {
+		q.ctx, q.cancel = context.WithCancel(m.ctx)
+		q.readings = make(map[entity.SessionSource]quotaReading, len(q.providers))
+		q.funds = quotaview.OpenRouterReading{}
+	}
 	return m.loadQuota()
 }
 
@@ -49,6 +88,7 @@ func (m *model) stopQuota() {
 	if q.cancel != nil {
 		q.cancel()
 		q.ctx, q.cancel, q.loading = nil, nil, false
+		q.cancelPoll = nil
 	}
 }
 
@@ -57,17 +97,55 @@ func (m *model) loadQuota() tea.Cmd {
 	if q.ctx == nil || q.loading {
 		return nil
 	}
+	if q.cancelPoll != nil {
+		q.cancelPoll()
+		q.cancelPoll = nil
+	}
+	q.id++
 	q.loading = true
-	ctx, reader, id := q.ctx, q.reader, q.id
+	ctx, providers, id := q.ctx, q.providers, q.id
+	funds, fundsReader := q.funds, q.fundsReader
+	fundsGeneration := q.fundsGeneration
+	full, activity := m.settings.mode == quotaMode, q.active
+	widget := m.settings.table.QuotaWidget
 	return func() tea.Msg {
-		if err := ctx.Err(); err != nil {
-			return quotaLoaded{id: id, err: err}
+		result := quotaLoaded{id: id, full: full, readings: make([]quotaReading, len(providers)), fundsGeneration: fundsGeneration}
+		read := func(source entity.SessionSource, reader ports.QuotaRepository) quotaReading {
+			active := widget && activity != nil && ctx.Err() == nil && activity(ctx, source)
+			if !full && !active {
+				return quotaReading{}
+			}
+			reading := readQuota(ctx, reader)
+			reading.active = active
+			return reading
 		}
-		if reader == nil {
-			return quotaLoaded{id: id, err: errors.New("Codex quota reader unavailable")}
+		var wg sync.WaitGroup
+		if full && fundsReader != nil {
+			wg.Go(func() { result.funds = funds.Refresh(ctx, fundsReader) })
 		}
-		snapshot, err := reader.Execute(ctx)
-		return quotaLoaded{id: id, snapshot: snapshot, err: err}
+		for i, provider := range providers {
+			wg.Go(func() { result.readings[i] = read(provider.Source, provider.Reader) })
+		}
+		wg.Wait()
+		return result
+	}
+}
+
+func readQuota(ctx context.Context, reader ports.QuotaRepository) quotaReading {
+	if err := ctx.Err(); err != nil {
+		return quotaReading{err: err}
+	}
+	if reader == nil {
+		return quotaReading{err: errors.New("quota reader unavailable")}
+	}
+	snapshot, err := reader.Read(ctx)
+	return quotaReading{snapshot: snapshot, err: err}
+}
+
+func (r *quotaReading) accept(next quotaReading) {
+	r.err = next.err
+	if next.snapshot.Available() && !next.snapshot.ObservedAt.Before(r.snapshot.ObservedAt) {
+		r.snapshot = next.snapshot
 	}
 }
 
@@ -76,75 +154,163 @@ func (m *model) acceptQuota(msg quotaLoaded) tea.Cmd {
 	if q.ctx == nil || q.id != msg.id {
 		return nil
 	}
-	q.loading, q.err = false, msg.err
-	if msg.snapshot.Available() && !msg.snapshot.ObservedAt.Before(q.snapshot.ObservedAt) {
-		q.snapshot = msg.snapshot
-	}
-	return pollAfter(q.ctx, quotaPollInterval, quotaTick{id: q.id})
-}
-
-func (m *model) quotaView() string {
-	q, now := m.quota, time.Now()
-	lines := []string{"Codex quota",
-		quotaWindowText("5h", q.snapshot.FiveHour, now),
-		quotaWindowText("7d", q.snapshot.Weekly, now),
-	}
-	if q.snapshot.Available() {
-		source := string(q.snapshot.Source)
-		if q.snapshot.Source == entity.QuotaSessionLog {
-			source += " (historical)"
-		} else if q.err != nil {
-			source += " (last reading)"
+	q.loading = false
+	for i, provider := range q.providers {
+		next := msg.readings[i]
+		reading := q.readings[provider.Source]
+		reading.active = next.active
+		if msg.full || next.active {
+			reading.accept(next)
 		}
-		lines = append(lines, fmt.Sprintf("Source: %s · observed %s", source, q.snapshot.ObservedAt.Local().Format("Jan 02 15:04")))
+		q.readings[provider.Source] = reading
 	}
-	if q.loading {
-		lines = append(lines, "Checking Codex account…")
-	} else if q.err != nil {
-		lines = append(lines, "Live refresh unavailable: "+q.err.Error())
+	fundsCurrent := msg.full && msg.fundsGeneration == q.fundsGeneration
+	if fundsCurrent {
+		q.funds = msg.funds
 	}
-	lines = append(lines, "Esc back")
-	for i, line := range lines {
-		lines[i] = widgets.RenderRow([]widgets.Cell{{Text: line}}, m.width)
+	if m.settings.mode == quotaMode && !fundsCurrent {
+		// The popup still needs a full read with the current OpenRouter credential.
+		return m.loadQuota()
 	}
-	return strings.Join(lines[:min(m.height, len(lines))], "\n")
+	ctx, cancel := context.WithCancel(q.ctx)
+	q.cancelPoll = cancel
+	return pollAfter(ctx, quotaPollInterval, quotaTick{id: q.id})
 }
 
-func quotaWindowText(label string, window *entity.QuotaWindow, now time.Time) string {
-	if window == nil {
-		return label + ": no data"
+func (m *model) quotaWidgetCells() []widgets.Cell {
+	if !m.settings.table.QuotaWidget {
+		return nil
 	}
-	if window.Duration > 0 {
-		label = quotaDuration(window.Duration)
+	q := &m.quota
+	var cells []widgets.Cell
+	for _, provider := range q.providers {
+		r := q.readings[provider.Source]
+		if !r.active {
+			continue
+		}
+		window, label := r.snapshot.CompactWindow()
+		if window == nil {
+			continue
+		}
+		remaining := *window.RemainingPercent
+		fg := "42"
+		if remaining <= 10 {
+			fg = "203"
+		} else if remaining <= 30 {
+			fg = "214"
+		}
+		brand := m.brands[provider.Source]
+		mark := brand.Mark
+		if mark == "" {
+			mark = strings.ToUpper(string(provider.Source)[:1])
+		}
+		markColor := lipgloss.Color(brand.Color)
+		if icon, rgb := q.icons.Placeholder(string(provider.Source)); icon != "" {
+			mark, markColor = icon, rgb
+		}
+		text := fmt.Sprintf("%s %.0f%%", label, remaining)
+		if r.err != nil || r.snapshot.Source == entity.QuotaSessionLog {
+			text += "*"
+		}
+		cells = append(cells, widgets.Cell{Text: text, Foreground: lipgloss.Color(fg), Prefix: mark, PrefixForeground: markColor})
 	}
-	remaining := "remaining unknown"
+	return cells
+}
+
+var quotaFaint = lipgloss.NewStyle().Foreground(lipgloss.Color("249"))
+
+func (m *model) quotaWidth() int      { return max(1, min(70, m.width-8)) }
+func (m *model) quotaBodyHeight() int { return max(0, m.height-6) }
+
+func (m *model) scrollQuota(delta int) {
+	body := m.quotaBody(time.Now(), m.quotaWidth())
+	last := max(0, len(body)-m.quotaBodyHeight())
+	m.quota.scroll = max(0, min(last, min(m.quota.scroll, last)+delta))
+}
+
+func (m *model) quotaPopup(background string) string {
+	width, rows := m.quotaWidth(), m.quotaBodyHeight()
+	title := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("75")).Render("Plan usage")
+	lines := []string{title, ""}
+	body := m.quotaBody(time.Now(), width)
+	start := min(m.quota.scroll, max(0, len(body)-rows))
+	lines = append(lines, body[start:min(len(body), start+rows)]...)
+	footer := "r refresh · Esc"
+	if len(body) > rows {
+		footer += " · ↑↓ scroll"
+	}
+	lines = append(lines, quotaNote(footer, width))
+	content := lipgloss.NewStyle().Width(width).Render(strings.Join(lines, "\n"))
+	return widgets.RenderPopup(background, content, m.width, m.height)
+}
+
+func (m *model) quotaBody(now time.Time, width int) []string {
+	q := &m.quota
+	var lines []string
+	if line := q.funds.Line(); line != "" {
+		lines = append(lines, quotaNote(line, width), "")
+	}
+	for i, provider := range q.providers {
+		if i > 0 {
+			lines = append(lines, "")
+		}
+		lines = append(lines, quotaLines(m.agentName(provider.Source), q.readings[provider.Source], q.loading, now, width)...)
+	}
+	return lines
+}
+
+func quotaLines(name string, r quotaReading, loading bool, now time.Time, width int) []string {
+	title := name + " quota"
+	bold := lipgloss.NewStyle().Bold(true)
+	heading := bold.Render(title)
+	if !loading && r.err != nil {
+		const status = "inactive"
+		if left := width - len(status) - 1; left > 0 {
+			heading = bold.Render(widgets.RenderRow([]widgets.Cell{{Text: title, Width: left}}, left)) +
+				" " + quotaFaint.Render(status)
+		} else {
+			heading = quotaNote(status, width)
+		}
+	}
+	lines := []string{heading}
+	for _, row := range quotaview.AccountRows(r.snapshot, r.err != nil, now) {
+		if row.Window != nil {
+			lines = append(lines, quotaWindowLines(row.Text, row.Window, now, width)...)
+		} else {
+			lines = append(lines, quotaNote(row.Text, width))
+		}
+	}
+	if loading {
+		lines = append(lines, quotaNote("Checking "+name+" account…", width))
+	}
+	return lines
+}
+
+func quotaNote(text string, width int) string {
+	return quotaFaint.Render(widgets.RenderRow([]widgets.Cell{{Text: text}}, width))
+}
+
+func quotaWindowLines(label string, window *entity.QuotaWindow, now time.Time, width int) []string {
+	labelWidth := min(10, width/4)
+	inline := width >= 55
+	barWidth := width - labelWidth - 11
+	if inline {
+		barWidth -= 24
+	}
+	barWidth = max(1, min(24, barWidth))
+	text := quotaview.FormatWindow(label, window, now)
+	if label == "mo" && labelWidth < len(text.Label) {
+		text.Label = label
+	}
+	bar := quotaFaint.Render(strings.Repeat("─", barWidth))
 	if window.RemainingPercent != nil {
-		remaining = fmt.Sprintf("%.0f%% remaining", *window.RemainingPercent)
+		fill, track := quotaview.ProgressColors(text.Used)
+		bar = widgets.ProgressBar(barWidth, text.Used/100, fill, track)
 	}
-	reset := "reset unknown"
-	if !window.ResetsAt.IsZero() {
-		reset = "reset time passed"
-		if window.ResetsAt.After(now) {
-			reset = "resets in " + quotaDuration(window.ResetsAt.Sub(now).Round(time.Minute))
-		}
+	label = widgets.RenderRow([]widgets.Cell{{Text: text.Label, Width: labelWidth}}, labelWidth)
+	line := fmt.Sprintf("%s %s %9s", label, bar, text.Usage)
+	if inline {
+		return []string{line + "  " + quotaNote(text.Reset, width-labelWidth-barWidth-13)}
 	}
-	return label + ": " + remaining + " · " + reset
-}
-
-func quotaDuration(d time.Duration) string {
-	minutes := int(d / time.Minute)
-	var parts []string
-	for _, unit := range []struct {
-		minutes int
-		suffix  string
-	}{{1440, "d"}, {60, "h"}, {1, "m"}} {
-		if amount := minutes / unit.minutes; amount > 0 {
-			parts = append(parts, fmt.Sprintf("%d%s", amount, unit.suffix))
-			minutes %= unit.minutes
-		}
-	}
-	if len(parts) == 0 {
-		return "<1m"
-	}
-	return strings.Join(parts, " ")
+	return []string{line, quotaNote("  "+text.Reset, width)}
 }

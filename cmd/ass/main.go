@@ -16,8 +16,10 @@ func newCommand() *cli.Command {
 		Name:    config.AppName(),
 		Version: config.AppVersion(),
 		Usage:   config.AppUsage(),
+		Action:  startup.RunTUI,
 		Commands: []*cli.Command{
 			startup.RunCommand(),
+			startup.UsageCommand(),
 			startup.DaemonCommand(),
 			startup.EnvDocsCommand(),
 			startup.EnvDocsMarkdownCommand(),

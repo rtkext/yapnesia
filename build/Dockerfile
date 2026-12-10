@@ -28,4 +28,4 @@ ENV HOME=/tmp
 
 USER ass
 
-CMD ["/bin/ass", "run"]
+CMD ["/bin/ass"]
