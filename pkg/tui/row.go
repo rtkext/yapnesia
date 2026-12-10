@@ -11,10 +11,12 @@ import (
 
 // Cell is a single styled field. A zero width uses the natural text width.
 type Cell struct {
-	Text       string
-	Width      int
-	Foreground color.Color
-	Background color.Color
+	Text             string
+	Width            int
+	Foreground       color.Color
+	Background       color.Color
+	Prefix           string
+	PrefixForeground color.Color
 }
 
 // RenderRow renders any number of cells into one terminal line.
@@ -27,6 +29,10 @@ func renderCells(cells []Cell, width int, separator string, padded bool) string 
 	gaps := ansi.StringWidth(separator)
 	for _, cell := range cells {
 		text := singleLine(cell.Text)
+		prefix := singleLine(cell.Prefix)
+		if prefix != "" {
+			text = prefix + " " + text
+		}
 		if padded {
 			text = " " + text + " "
 		}
@@ -56,7 +62,17 @@ func renderCells(cells []Cell, width int, separator string, padded bool) string 
 		if cell.Background != nil {
 			style = style.Background(cell.Background)
 		}
-		out.WriteString(style.Render(text + strings.Repeat(" ", columns-ansi.StringWidth(text))))
+		rendered := style.Render(text + strings.Repeat(" ", columns-ansi.StringWidth(text)))
+		if prefix != "" && cell.PrefixForeground != nil {
+			start := 0
+			if padded {
+				start = 1
+			}
+			if end := min(columns, start+ansi.StringWidth(prefix)); end > start {
+				rendered = lipgloss.StyleRanges(rendered, lipgloss.NewRange(start, end, style.Foreground(cell.PrefixForeground)))
+			}
+		}
+		out.WriteString(rendered)
 		width -= columns + gap
 	}
 	return out.String()

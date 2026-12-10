@@ -33,6 +33,22 @@ func TestPreviewRendersMarkdownAtPaneWidth(t *testing.T) {
 	}
 }
 
+func TestPreviewRendersMarkdownTableWithCellContents(t *testing.T) {
+	p := NewPreview()
+	p.Resize(40, 16)
+	p.SetBlocks([]Block{{Kind: BlockAgent, Body: "Checks:\n\n| Scenario | Result |\n| --- | --- |\n| Стенд N=5 | Passed |\n\nDone."}})
+	view := ansi.Strip(p.View())
+	if strings.Contains(view, "<table") || !strings.Contains(view, "Checks:") || !strings.Contains(view, "Done.") {
+		t.Fatalf("expected a terminal table between the surrounding paragraphs: %q", view)
+	}
+	for line := range strings.SplitSeq(view, "\n") {
+		if strings.Contains(line, "Стенд N=5") && strings.Contains(line, "Passed") {
+			return
+		}
+	}
+	t.Fatalf("expected both cells to be visible on the same row: %q", view)
+}
+
 func TestPreviewTogglesToolOutputAndStripsControlSequences(t *testing.T) {
 	p := NewPreview()
 	p.Resize(48, 12)
