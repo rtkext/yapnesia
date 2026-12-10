@@ -1,3 +1,10 @@
+Third-party provider artwork
+
+These notices cover the embedded SVGs and their bundled PNG counterparts.
+The project MIT License does not relicense third-party artwork or grant
+trademark rights. Provider marks identify integrations and do not imply
+sponsorship or endorsement. Upstream license notices are preserved below.
+
 codex.LogoSVG is the OpenAI mark used by Agent Sessions for Codex.
 Source: https://github.com/jazzyalex/agent-sessions/blob/3aaaba897c942d0f68777a3f2b5da5eb38ad1cd5/AgentSessions/Assets.xcassets/FooterIconCodex.imageset/openai.svg
 
@@ -57,3 +64,5 @@ SOFTWARE.
 
 antigravity.LogoSVG is the white Google Antigravity mark and identifies both native history stores.
 Source: https://antigravity.google/assets/image/brand/antigravity-icon__white.svg
+Google brand guidance: https://about.google/brand-resource-center/guidance/
+No separate license to redistribute the Antigravity mark is recorded here.

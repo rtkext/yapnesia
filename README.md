@@ -54,3 +54,8 @@ Resume requires the provider's CLI and an accessible history store.
 - [Third-party icon notices](internal/infrastructure/LOGO_NOTICES.txt)
 
 Session browsing is read-only. The optional `:delete` command requires confirmation and only supports verified sessions that the provider's own CLI can delete.
+
+## License
+
+Yapnesia's own source code and documentation are available under the [MIT License](LICENSE).
+Third-party dependencies and provider artwork are not relicensed by this project. See the [provider artwork notices](internal/infrastructure/LOGO_NOTICES.txt) for attribution and upstream notices.

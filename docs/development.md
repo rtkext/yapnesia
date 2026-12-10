@@ -56,3 +56,7 @@ The test verifies the three artifact checksums and runs offline after setup, wit
 - `pkg/tui`: reusable terminal components.
 
 The [historical plans](superpowers/) describe earlier snapshots and may refer to the former project name.
+
+## Redistribution
+
+Include [LICENSE](../LICENSE) when distributing Yapnesia source or binaries. Keep any notices required for the dependencies and assets included in your distribution. The Docker image includes the project license and [provider artwork notices](../internal/infrastructure/LOGO_NOTICES.txt) under `/usr/share/licenses/yapnesia/`; those files do not replace the notices for other bundled components.
