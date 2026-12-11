@@ -23,6 +23,12 @@ func (s *settingsStore) Load(context.Context, entity.TableSettings) (entity.Tabl
 
 func (s *settingsStore) Save(context.Context, entity.TableSettings) error { s.writes++; return nil }
 
+func (s *settingsStore) LoadWidgetEnabled(_ context.Context, defaults bool) (bool, error) {
+	return defaults, s.loadErr
+}
+
+func (s *settingsStore) SaveWidgetEnabled(context.Context, bool) error { s.writes++; return nil }
+
 func TestSettingsLoadFallsBackToDefaultColumns(t *testing.T) {
 	unreadable := errors.New("unreadable config")
 	for _, tc := range []struct{ cause, wantErr error }{{fs.ErrNotExist, nil}, {unreadable, unreadable}} {

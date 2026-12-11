@@ -18,6 +18,7 @@ import (
 
 	widgets "yapnesia/pkg/tui"
 
+	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -88,6 +89,7 @@ type model struct {
 	cancelPreviewPoll   context.CancelFunc
 	status              widgets.StatusBar
 	settings            settingsState
+	help                viewport.Model
 	providers           providerSettingsState
 	search              searchState
 	quota               quotaState
@@ -141,6 +143,7 @@ type RunOptions struct {
 	Index            sessionIndex
 	ProviderSettings providerSettings
 	PrepareResume    func(entity.ResumeCommand) (func() error, error)
+	SyncNativeWidget func(context.Context) error
 }
 
 // Run opens the session browser and returns an optional CLI launch after terminal cleanup.
@@ -165,6 +168,7 @@ func newModel(ctx context.Context, opts RunOptions) *model {
 		brands:      make(map[entity.SessionSource]entity.AgentBrand, len(opts.Brands)),
 	}
 	m.quota.providers = slices.Clone(opts.QuotaProviders)
+	m.settings.syncNativeWidget = opts.SyncNativeWidget
 	m.quota.fundsReader, m.quota.active = opts.OpenRouterFunds, opts.Activity.Active
 	for _, brand := range opts.Brands {
 		m.brands[brand.Source] = brand
@@ -185,9 +189,9 @@ func newModel(ctx context.Context, opts RunOptions) *model {
 
 func (m *model) Init() tea.Cmd {
 	if m.index != nil {
-		return tea.Batch(m.loadIndexedCatalog(warmCatalogLimit), m.startIndexStep(), m.nextPoll(), m.nextActivityTick(), m.syncQuotaWidget())
+		return tea.Batch(m.loadIndexedCatalog(warmCatalogLimit), m.startIndexStep(), m.nextPoll(), m.nextActivityTick(), m.syncQuotaWidget(), m.syncNativeWidget())
 	}
-	return tea.Batch(m.loadSessions(), m.nextPoll(), m.nextActivityTick(), m.syncQuotaWidget())
+	return tea.Batch(m.loadSessions(), m.nextPoll(), m.nextActivityTick(), m.syncQuotaWidget(), m.syncNativeWidget())
 }
 
 func (m *model) loadSessions() tea.Cmd {
@@ -227,6 +231,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 	switch msg := msg.(type) {
+	case nativeWidgetSynced:
+		m.settings.nativeWidgetErr = msg.err
+		m.updateStatus()
+		return m, nil
 	case providerSettingsLoaded:
 		return m, m.acceptProviderSettings(msg)
 	case providerInspected:
@@ -338,6 +346,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.related.picker.Resize(m.relatedWidth())
 		} else if m.settings.mode == episodeMode {
 			m.resizeEpisodeSearch()
+		} else if m.settings.mode == helpMode {
+			m.resizeHelp()
 		} else if m.settings.mode != browseMode {
 			m.resizeInput()
 		}
@@ -376,12 +386,12 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.updateStatus()
 		}
 	case tea.MouseMotionMsg:
-		if msg.Button == tea.MouseLeft {
+		if m.settings.mode != helpMode && msg.Button == tea.MouseLeft {
 			m.split.Drag(msg.X, m.width)
 			m.preview.ExtendSelection(m.previewCell(msg.Mouse()))
 		}
 	case tea.MouseReleaseMsg:
-		if msg.Button == tea.MouseLeft || msg.Button == tea.MouseNone {
+		if m.settings.mode != helpMode && (msg.Button == tea.MouseLeft || msg.Button == tea.MouseNone) {
 			m.split.Drag(msg.X, m.width)
 			m.finishDividerDrag()
 			x, y := m.previewCell(msg.Mouse())
@@ -394,6 +404,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.MouseWheelMsg:
 		m.pendingG = false
+		if m.settings.mode == helpMode {
+			return m, m.updateHelp(msg)
+		}
 		delta := 0
 		switch msg.Button {
 		case tea.MouseWheelUp:
@@ -433,6 +446,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			return m, m.quit()
+		}
+		if m.settings.mode == helpMode {
+			return m, m.updateHelp(msg)
 		}
 		if m.settings.mode == statsMode {
 			return m, m.updateStats(msg)
@@ -940,6 +956,8 @@ func (m *model) updateStatus() {
 		segments = append(segments, widgets.Cell{Text: m.settings.editErr.Error()})
 	} else if m.settings.loadErr != nil {
 		segments = append(segments, widgets.Cell{Text: "Config load failed"})
+	} else if m.settings.nativeWidgetErr != nil {
+		segments = append(segments, widgets.Cell{Text: "macOS widget unavailable"})
 	}
 	m.status.SetSegments(segments)
 }
@@ -1014,6 +1032,8 @@ func (m *model) View() tea.View {
 		content = m.deletePopup(content)
 	} else if m.settings.mode == relatedMode {
 		content = m.relatedPopup(content)
+	} else if m.settings.mode == helpMode {
+		content = m.helpPopup(content)
 	}
 	view.SetContent(content)
 	return view

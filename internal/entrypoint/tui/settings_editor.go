@@ -26,6 +26,7 @@ const (
 	settingDateMode
 	settingDateFormat
 	settingQuotaWidget
+	settingNativeWidget
 	settingOpenRouterKey
 	settingBinary
 	settingHistory
@@ -53,6 +54,14 @@ func (m *model) settingsRows() []settingsRow {
 		{kind: settingDateMode, label: "Date mode", value: string(table.DateMode), input: string(table.DateMode)},
 		{kind: settingDateFormat, label: "Date format", value: table.DateFormat, input: table.DateFormat},
 		{kind: settingQuotaWidget, label: "Quota widget", value: quota, input: strconv.FormatBool(table.QuotaWidget)},
+	}
+	if s := &m.settings; s.syncNativeWidget != nil {
+		value := "Off"
+		if s.nativeWidgetEnabled {
+			value = "On"
+		}
+		rows = append(rows, settingsRow{}, settingsRow{label: "macOS"},
+			settingsRow{kind: settingNativeWidget, label: "macOS widget", value: value, input: strconv.FormatBool(s.nativeWidgetEnabled)})
 	}
 	if s := &m.settings; s.openRouterKeys != nil {
 		value := "Not configured"
@@ -138,6 +147,9 @@ func (m *model) openSettings() tea.Cmd {
 	s := &m.settings
 	s.mode, s.selected, s.editing, s.editErr = settingsMode, 2, false, nil
 	s.input.Blur()
+	if s.syncNativeWidget != nil {
+		s.nativeWidgetEnabled, s.nativeWidgetErr = s.useCase.WidgetEnabled(m.ctx)
+	}
 	m.refreshOpenRouterKeyStatus()
 	return m.loadProviderSettings()
 }
@@ -194,6 +206,9 @@ func (m *model) updateSettings(msg tea.Msg) tea.Cmd {
 				if row.source != "" {
 					return m.saveProviderSetting(row, s.input.Value())
 				}
+				if row.kind == settingNativeWidget {
+					return m.saveNativeWidget(s.input.Value())
+				}
 				return m.saveTableSetting(row.kind, s.input.Value())
 			}
 		}
@@ -246,6 +261,22 @@ func (m *model) moveSetting(delta int) {
 			return
 		}
 	}
+}
+
+func (m *model) saveNativeWidget(value string) tea.Cmd {
+	s := &m.settings
+	enabled, err := strconv.ParseBool(strings.TrimSpace(value))
+	if err != nil {
+		s.editErr = fmt.Errorf("macOS widget must be true or false")
+		return nil
+	}
+	if err := s.useCase.SaveWidgetEnabled(m.ctx, enabled); err != nil {
+		s.editErr = err
+		return nil
+	}
+	s.nativeWidgetEnabled = enabled
+	m.closeSettingsEditor()
+	return m.syncNativeWidget()
 }
 
 func (m *model) saveTableSetting(kind settingsKind, value string) tea.Cmd {
@@ -368,6 +399,8 @@ func (m *model) settingsEditorView(background string, field settingsRow) string 
 			hint = "Go layout: 02-01-06 or 02-01-06 15:04"
 		case settingQuotaWidget:
 			hint = "true or false · show quota for recently active agents"
+		case settingNativeWidget:
+			hint = "true or false · auto-start the macOS menu bar widget"
 		}
 		if hint != "" {
 			lines = append(lines, widgets.RenderRow([]widgets.Cell{{Text: hint, Foreground: lipgloss.Color("244")}}, width))

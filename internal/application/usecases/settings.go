@@ -65,6 +65,18 @@ func (u SettingsUseCase) SavePreviewVisibility(ctx context.Context, visible bool
 	return u.repository.Save(ctx, table)
 }
 
+func (u SettingsUseCase) WidgetEnabled(ctx context.Context) (bool, error) {
+	enabled, err := u.repository.LoadWidgetEnabled(ctx, true)
+	if errors.Is(err, fs.ErrNotExist) {
+		return true, nil
+	}
+	return enabled, err
+}
+
+func (u SettingsUseCase) SaveWidgetEnabled(ctx context.Context, enabled bool) error {
+	return u.repository.SaveWidgetEnabled(ctx, enabled)
+}
+
 func validateTable(table entity.TableSettings) error {
 	if err := validateColumns(table.Columns); err != nil {
 		return err

@@ -156,6 +156,28 @@ func TestConfigPersistsQuotaWidgetToggle(t *testing.T) {
 	}
 }
 
+func TestConfigDisablesNativeWidgetBeforeSynchronizing(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	prefs := usecases.NewSettingsUseCase(settings.Repository{})
+	synced := false
+	m := newModel(t.Context(), RunOptions{Settings: prefs, SyncNativeWidget: func(ctx context.Context) error {
+		enabled, err := prefs.WidgetEnabled(ctx)
+		if err != nil || enabled {
+			t.Fatalf("widget synchronized before opt-out was saved: %v, %v", enabled, err)
+		}
+		synced = true
+		return nil
+	}})
+	enterCommand(m, "config")
+	moveDownSettings(m, 4)
+	pressSettingKey(m, tea.KeyEnter)
+	editSetting(m, "false")
+	deliver(t, m, pressSettingKey(m, tea.KeyEnter))
+	if got := strings.Join(strings.Fields(ansi.Strip(m.View().Content)), " "); !synced || !strings.Contains(got, "macOS widget Off") {
+		t.Fatalf("config did not apply native widget opt-out: %q", got)
+	}
+}
+
 func TestPreviewStartsClosedAndRestoresLastChoice(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

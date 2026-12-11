@@ -1,24 +1,53 @@
-.PHONY: help build build-binary run test test-terminal test-bekko bench clean up down logs restart rebuild purge all pure-all generate-env env-docs env-docs-md docs cli-help
+PREFIX ?= /usr/local
+
+.PHONY: help build build-binary install run demo daemon test test-terminal test-bekko bench clean up down logs restart rebuild purge all pure-all generate-env env-docs env-docs-md docs cli-help
 
 help: ## Show this help message
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
 
 build-binary: ## Build the application binary
 	@echo "Building yapnesia..."
-	go build \
+	go build -mod=readonly \
 		-ldflags="-w -s" \
 		-trimpath \
 		-o yapnesia \
 		./cmd/yapnesia
 	@echo "Build complete: ./yapnesia"
 
+install: build-binary ## Install yapnesia (default: /usr/local/bin)
+	@set -eu; \
+		bin="$(DESTDIR)$(PREFIX)/bin"; \
+		notices="$(DESTDIR)$(PREFIX)/share/licenses/yapnesia"; \
+		elevate=; \
+		if [ -z "$(DESTDIR)" ]; then \
+			for dir in "$$bin" "$$notices"; do \
+				while [ ! -e "$$dir" ] && [ ! -L "$$dir" ]; do dir=$$(dirname "$$dir"); done; \
+				if [ -d "$$dir" ] && { [ ! -w "$$dir" ] || [ ! -x "$$dir" ]; }; then \
+					elevate=sudo; \
+					break; \
+				fi; \
+			done; \
+		fi; \
+		if [ -n "$$elevate" ] && ! command -v sudo >/dev/null 2>&1; then \
+			printf '%s\n' 'Install requires sudo. For a user install, run: make install PREFIX="$$HOME/.local"' >&2; \
+			exit 1; \
+		fi; \
+		$$elevate /usr/bin/install -d "$$bin" "$$notices"; \
+		$$elevate /usr/bin/install -m 0755 ./yapnesia "$$bin/yapnesia"; \
+		$$elevate /usr/bin/install -m 0644 LICENSE internal/infrastructure/LOGO_NOTICES.txt "$$notices/"
+
 run: ## Run the application locally
 	@echo "Starting yapnesia..."
 	@go run ./cmd/yapnesia
 
-daemon: ## Run daemon mode
-	@echo "Starting daemon"
-	@go run ./cmd/yapnesia daemon
+demo: ## Open the TUI with synthetic sessions for screenshots (requires Python 3)
+	@set -eu; bin=$$(mktemp "$${TMPDIR:-/tmp}/yapnesia-demo.XXXXXX"); \
+		trap 'unlink "$$bin"' EXIT; \
+		go build -mod=readonly -o "$$bin" ./cmd/yapnesia; \
+		python3 scripts/demo.py "$$bin"
+
+daemon: ## Start the detached macOS quota widget
+	@go run ./cmd/yapnesia daemon start
 test: ## Run tests
 	@echo "Running tests..."
 	@go test -v ./...

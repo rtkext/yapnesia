@@ -28,7 +28,7 @@ var sessionRefresh, quotaExpansions chan<- struct{}
 // AppKit must run on the process's initial thread, not an arbitrary OS thread.
 func init() { runtime.LockOSThread() }
 
-func Run(ctx context.Context, frames <-chan usecases.DaemonUsageSnapshot, overview, sessions chan<- struct{}, brands []entity.AgentBrand) error {
+func Run(ctx context.Context, frames <-chan usecases.DaemonUsageSnapshot, overview, sessions chan<- struct{}, brands []entity.AgentBrand, ready func()) error {
 	if C.pthread_main_np() == 0 {
 		return errors.New("the quota widget must run on the main thread")
 	}
@@ -70,6 +70,7 @@ func Run(ctx context.Context, frames <-chan usecases.DaemonUsageSnapshot, overvi
 			}
 		}
 	}()
+	ready()
 	C.yapnesia_quota_panel_run()
 	cancel()
 	<-done

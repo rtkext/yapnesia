@@ -17,7 +17,17 @@ make bench BENCHFLAGS='-benchtime=100ms'  # quick smoke run
 
 `test-terminal` requires Python 3 and a POSIX PTY (macOS or Linux), not a GUI. It runs the built CLI with a synthetic journal and isolated home, checks Unicode list and preview output under no-color, ANSI 256 and truecolor profiles, and checks resize and terminal cleanup after `:q`. It also exercises historical search against synthetic local history. The truecolor profile also exercises Unicode core mode negotiation. It does not test font rendering or Kitty image placement in a graphical emulator.
 
+In a graphical macOS session, run `python3 scripts/test_widget.py ./yapnesia` against a cgo build to check automatic launch, duplicate starts, PID tracking, detachment, shutdown, and the persisted opt-out. The smoke test uses a temporary home. Verify left-click details and right-click **Quit Yapnesia Widget** separately in the menu bar, including on a notched display.
+
 The benchmarks separate loading catalogs of up to 100,000 sessions from drawing and navigating the visible rows. The SQLite suite exercises a temporary index with synthetic data, including the first catalog page, full reads, transcript access and incremental updates. Timing has no CI pass/fail threshold; compare runs on the same machine and Go version.
+
+### Screenshot demo
+
+With Python 3 installed, run `make demo` to open 1,500 fictional English-language sessions from Codex, Kimi Code, and OpenCode. The full set spans 90 days. Press `gg` once the list has loaded to show the featured Markdown transcript. Open `:stats` for token totals, cache hit rate, and breakdowns by agent and project. The model and date filters use the same local index as your regular history. Give the index a moment to finish if the popup is still showing partial data.
+
+Use `make demo DEMO_SESSIONS=10000` for a larger catalog or `make demo DEMO_SESSIONS=15` for a compact screenshot. Counts from 1 to 50,000 are accepted. A terminal at least 120 columns wide leaves room for the list and preview side by side.
+
+The demo generates all data in a temporary home and cache. It never reads real agent history, does not inherit provider paths or credentials, and disables the native widget. Quit with `:q` to remove the demo data.
 
 ### Episode search baseline
 

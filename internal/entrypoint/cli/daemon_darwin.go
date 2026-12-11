@@ -5,23 +5,16 @@ package cli
 import (
 	"context"
 	"errors"
-	"os"
-	"os/signal"
-	"syscall"
 
 	"yapnesia/internal/application/ports"
 	"yapnesia/internal/application/usecases"
 	"yapnesia/internal/domain/entity"
 	"yapnesia/internal/entrypoint/menubar"
 
-	"github.com/urfave/cli/v3"
 	"go.uber.org/fx"
 )
 
-func runDaemon(ctx context.Context, _ *cli.Command) (err error) {
-	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
+func runWidget(ctx context.Context, ready func()) (err error) {
 	var quota quotaAdapters
 	var funds ports.OpenRouterFundsRepository
 	var activity usecases.SessionActivityUseCase
@@ -55,7 +48,7 @@ func runDaemon(ctx context.Context, _ *cli.Command) (err error) {
 		Providers: providers, LastPromptAt: activity.LastPromptAt, Sessions: usage.Execute,
 		Funds: funds, RefreshOverview: overview, RefreshSessions: sessions,
 	})
-	err = menubar.Run(ctx, frames, overview, sessions, viewBrands)
+	err = menubar.Run(ctx, frames, overview, sessions, viewBrands, ready)
 	cancel()
 	for range frames {
 	}

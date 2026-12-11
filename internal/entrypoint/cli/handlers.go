@@ -74,6 +74,7 @@ func browseSessions(ctx context.Context) (launch func() error, err error) {
 		OpenRouterFunds: funds, OpenRouterKeys: openRouterKeys, Links: links, Activity: activity, Brands: brands.Brands,
 		SessionSources: catalogSources(history.Repositories), Stats: stats, Resume: resume,
 		Deletion: deletion, Index: index, ProviderSettings: providerSettings,
-		PrepareResume: func(command entity.ResumeCommand) (func() error, error) { return prepareResume(ctx, command) },
+		PrepareResume:    func(command entity.ResumeCommand) (func() error, error) { return prepareResume(ctx, command) },
+		SyncNativeWidget: nativeWidgetSync(settings),
 	})
 }

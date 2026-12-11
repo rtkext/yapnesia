@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"yapnesia/internal/application/usecases"
 	"yapnesia/internal/domain/entity"
 	"yapnesia/internal/infrastructure/settings"
 )
@@ -107,6 +108,28 @@ func TestRepositoryUsesTableDefaultsForProvidersOnlyDocument(t *testing.T) {
 	got, err := (settings.Repository{}).Load(t.Context(), defaults)
 	if err != nil || !slices.Equal(got.Columns, defaults.Columns) || got.DateMode != defaults.DateMode || got.DateFormat != defaults.DateFormat || !got.PreviewVisible {
 		t.Fatalf("Load = %+v, %v; want %+v", got, err, defaults)
+	}
+}
+
+func TestRepositoryPreservesNativeWidgetOptOutOnTableSave(t *testing.T) {
+	path := configPath(t)
+	repo := settings.Repository{}
+	uc := usecases.NewSettingsUseCase(repo)
+	if enabled, err := uc.WidgetEnabled(t.Context()); !enabled || err != nil {
+		t.Fatalf("widget with no preference = %v, %v; want enabled", enabled, err)
+	}
+	if err := uc.SaveWidgetEnabled(t.Context(), false); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.Save(t.Context(), entity.TableSettings{Columns: []string{"agent"}}); err != nil {
+		t.Fatal(err)
+	}
+	if enabled, err := uc.WidgetEnabled(t.Context()); enabled || err != nil {
+		t.Fatalf("widget after saving table = %v, %v; want disabled", enabled, err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || !strings.Contains(string(data), "[widget]") || !strings.Contains(string(data), "enabled = false") {
+		t.Fatalf("table save lost widget opt-out: %q, %v", data, err)
 	}
 }
 

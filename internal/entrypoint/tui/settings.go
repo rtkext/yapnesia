@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -19,6 +20,7 @@ const (
 	browseMode inputMode = iota
 	commandMode
 	searchMode
+	helpMode
 	settingsMode
 	quotaMode
 	statsMode
@@ -39,10 +41,25 @@ type settingsState struct {
 	selected int
 	editing  bool
 
+	nativeWidgetEnabled bool
+	nativeWidgetErr     error
+	syncNativeWidget    func(context.Context) error
+
 	openRouterKeys       ports.OpenRouterKeySettings
 	openRouterStatus     ports.OpenRouterKeyStatus
 	openRouterUnreadable bool
 	openRouterDraftKind  entity.OpenRouterKeyKind
+}
+
+type nativeWidgetSynced struct{ err error }
+
+func (m *model) syncNativeWidget() tea.Cmd {
+	sync := m.settings.syncNativeWidget
+	if sync == nil {
+		return nil
+	}
+	ctx := m.ctx
+	return func() tea.Msg { return nativeWidgetSynced{sync(ctx)} }
 }
 
 func (m *model) openInput(mode inputMode, prompt, value string) tea.Cmd {
@@ -139,6 +156,9 @@ func (m *model) executeCommand(command string) tea.Cmd {
 		return m.openQuota()
 	case "config":
 		return m.openSettings()
+	case "help":
+		m.openHelp()
+		return nil
 	case "q":
 		cmd = m.quit()
 	case "c":

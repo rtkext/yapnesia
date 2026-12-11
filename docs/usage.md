@@ -34,6 +34,7 @@ The Codex catalog hides sessions that only contain housekeeping records when the
 
 Press `:` to open the command line, then Enter to run a command:
 
+- `:help`: show keyboard shortcuts and commands. Scroll with ↑↓, `j`/`k`, PgUp/PgDn, or the mouse wheel. Esc returns to the selected session.
 - `:config`: show table and provider settings in one list. Use ↑↓ to navigate and Enter to edit the selected field. In the editor, Enter saves and Esc cancels. Esc closes the settings list.
 - `:resume`: open the selected session's resume selector from either pane.
 - `:related`: find sessions connected to the selected one.
@@ -46,6 +47,28 @@ Press `:` to open the command line, then Enter to run a command:
 - `:p`: show or hide the preview. It starts closed on first launch, gives the list the full width when hidden, and remembers the last choice in `~/.config/yapnesia/config.toml`.
 - `:o`: show or hide nonempty tool calls and results.
 - `:q`: quit. Ctrl+C still interrupts the application.
+
+## macOS quota widget
+
+In a graphical macOS session, a cgo build starts one detached widget when you open the TUI. Closing the TUI or its terminal leaves the widget running. It isn't registered as a login item. Left-click the menu bar item for details; right-click or Control-click and choose **Quit Yapnesia Widget** to stop it. On a notched display the menu bar item remains available as a compact icon.
+
+| CLI | What it does |
+| --- | --- |
+| `yapnesia daemon start` (or `yapnesia daemon`) | Start it if enabled, or report its current PID |
+| `yapnesia daemon status` | Show whether the widget is running and its PID |
+| `yapnesia daemon stop` | Stop it until the next TUI launch or manual start |
+| `yapnesia daemon disable` | Stop it and save the opt-out |
+
+The PID is written to `~/Library/Caches/yapnesia/widget/widget.pid` while the widget runs and is removed on normal shutdown. Use the CLI or menu to stop the widget rather than signaling a PID read from disk.
+
+To opt out, set **macOS widget** to `false` in `:config`, or set this in `~/.config/yapnesia/config.toml`:
+
+```toml
+[widget]
+enabled = false
+```
+
+Saving in `:config` applies the change immediately. If you edit the file directly to turn the widget off, the process exits within a few seconds. To restore autostart, set `enabled = true` again. This setting is independent of the **Quota widget** at the bottom of the TUI.
 
 ## Search
 

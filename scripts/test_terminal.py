@@ -57,6 +57,9 @@ class TerminalTest(unittest.TestCase):
 
     def exercise(self, home, profile, term_env):
         seed_history(home)
+        config = home / ".config/yapnesia/config.toml"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text("[widget]\nenabled = false\n", encoding="utf-8")
         cache = home / "cache"
         cache.mkdir()
         # Do not inherit provider paths, credentials, or terminal capabilities.

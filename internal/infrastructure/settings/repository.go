@@ -17,12 +17,16 @@ import (
 
 type Repository struct{}
 
-// shortcut: serializes edits in one process; add a file lock for concurrent app instances.
 var writeMu sync.Mutex
 
 type document struct {
 	Table     *tableDocument                  `toml:"table"`
 	Providers map[string]entity.ProviderPaths `toml:"providers,omitempty"`
+	Widget    *widgetDocument                 `toml:"widget,omitempty"`
+}
+
+type widgetDocument struct {
+	Enabled *bool `toml:"enabled"`
 }
 
 type tableDocument struct {
@@ -65,6 +69,24 @@ func (Repository) Save(ctx context.Context, table entity.TableSettings) error {
 			QuotaWidget:    &table.QuotaWidget,
 			PreviewVisible: &table.PreviewVisible,
 		}
+		return true
+	})
+}
+
+func (Repository) LoadWidgetEnabled(ctx context.Context, defaultValue bool) (bool, error) {
+	doc, err := loadDocument(ctx)
+	if err != nil {
+		return false, err
+	}
+	if doc.Widget == nil || doc.Widget.Enabled == nil {
+		return defaultValue, nil
+	}
+	return *doc.Widget.Enabled, nil
+}
+
+func (Repository) SaveWidgetEnabled(ctx context.Context, enabled bool) error {
+	return updateDocument(ctx, func(doc *document) bool {
+		doc.Widget = &widgetDocument{Enabled: &enabled}
 		return true
 	})
 }
@@ -113,6 +135,11 @@ func updateDocument(ctx context.Context, update func(*document) bool) error {
 	if err != nil {
 		return err
 	}
+	unlock, err := lockConfigWrite(ctx, path)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	doc, err := readDocument(path)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err

@@ -53,7 +53,25 @@ static void toggleStatusPopover(NSStatusBarButton *button);
 @interface YapnesiaStatusActions : NSObject
 @end
 @implementation YapnesiaStatusActions
-- (void)togglePopover:(NSStatusBarButton *)button { toggleStatusPopover(button); }
+- (void)clickStatusItem:(NSStatusBarButton *)button {
+    NSEvent *event = NSApp.currentEvent;
+    // macOS may synthesize a plain click for a status item; the live input state survives.
+    BOOL secondary = event.type == NSEventTypeRightMouseDown || event.type == NSEventTypeRightMouseUp ||
+        (NSEvent.pressedMouseButtons & (1UL << 1)) ||
+        ((event.modifierFlags | NSEvent.modifierFlags) & NSEventModifierFlagControl);
+    if (!secondary) {
+        toggleStatusPopover(button);
+        return;
+    }
+    [statusPopover close];
+    NSMenu *menu = [[[NSMenu alloc] initWithTitle:@"Yapnesia Widget"] autorelease];
+    NSMenuItem *quit = [menu addItemWithTitle:@"Quit Yapnesia Widget" action:@selector(quitWidget:) keyEquivalent:@""];
+    quit.target = self;
+    [button highlight:YES];
+    [menu popUpMenuPositioningItem:nil atLocation:button.window.frame.origin inView:nil];
+    [button highlight:NO];
+}
+- (void)quitWidget:(NSMenuItem *)sender { yapnesia_quota_panel_stop(); }
 - (void)selectMode:(NSSegmentedControl *)sender { selectUsage(sender.selectedSegment == 1); }
 @end
 static YapnesiaStatusActions *statusActions;
@@ -307,14 +325,9 @@ static void hideNotchPanel(void) {
 
 static void placePanel(void) {
     NSScreen *screen = targetScreen();
-    if (screen == nil || !placement.notched) {
-        hideNotchPanel();
-        if (screen != nil && leftWing.label.stringValue.length != 0) updateStatusItem();
-        else removeStatusItem();
-        return;
-    }
-    removeStatusItem();
-    if (leftWing.label.stringValue.length == 0) {
+    if (screen != nil) updateStatusItem();
+    else removeStatusItem();
+    if (screen == nil || !placement.notched || leftWing.label.stringValue.length == 0) {
         hideNotchPanel();
         return;
     }
@@ -476,9 +489,23 @@ static void updateStatusItem(void) {
         statusItem = [[NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength] retain];
         statusItem.visible = YES;
         statusItem.button.target = statusActions;
-        statusItem.button.action = @selector(togglePopover:);
+        statusItem.button.action = @selector(clickStatusItem:);
+        [statusItem.button sendActionOn:NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp];
     }
     NSStatusBarButton *button = statusItem.button;
+    if (placement.notched || leftWing.label.stringValue.length == 0) {
+        // Keep Quit reachable without duplicating quota badges on notched displays.
+        if (@available(macOS 11.0, *)) {
+            button.image = [NSImage imageWithSystemSymbolName:@"chart.bar.fill" accessibilityDescription:nil];
+        }
+        button.title = button.image == nil ? @"Y" : @"";
+        button.imagePosition = button.image == nil ? NSNoImage : NSImageOnly;
+        [button setAccessibilityLabel:@"Yapnesia Widget"];
+        if (statusPopover.shown) layoutStatusDetails(button);
+        return;
+    }
+    button.image = nil;
+    button.imagePosition = NSNoImage;
     NSMutableAttributedString *title = [[[NSMutableAttributedString alloc] init] autorelease];
     NSMutableArray<NSString *> *labels = [NSMutableArray arrayWithCapacity:2];
     NSFont *font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightMedium];
@@ -679,6 +706,7 @@ void yapnesia_quota_panel_run(void) {
         id screenObserver = [center addObserverForName:NSApplicationDidChangeScreenParametersNotification
                                                object:nil queue:NSOperationQueue.mainQueue
                                            usingBlock:^(NSNotification *note) { placePanel(); }];
+        placePanel();
         [NSApp run];
         [center removeObserver:screenObserver];
         hideNotchPanel();
